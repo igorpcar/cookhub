@@ -7,7 +7,7 @@ import './styles/components.css';
 import { mountHomePage } from './pages/home/home.page';
 import { mountLoginPage } from './pages/login/login.page';
 import { mountPlaylistsPage } from './pages/playlists/playlists.page';
-import { mountRecipeCreatePage } from './pages/recipe-create/recipe-create.page';
+import { mountRecipeCreatePage, mountRecipeEditPage } from './pages/recipe-create/recipe-create.page';
 import { mountRecipeDetailPage } from './pages/recipe-detail/recipe-detail.page';
 import { mountRegisterPage } from './pages/register/register.page';
 import { mountVideosPage } from './pages/videos/videos.page';
@@ -27,6 +27,7 @@ const router = new Router(
     { path: '/videos', mount: mountVideosPage },
     { path: '/playlists', mount: mountPlaylistsPage },
     { path: '/recipes/new', mount: mountRecipeCreatePage },
+    { path: '/recipes/:id/edit', mount: mountRecipeEditPage },
     { path: '/recipes/:id', mount: mountRecipeDetailPage },
   ],
   '/',

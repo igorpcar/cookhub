@@ -496,6 +496,118 @@
     border-top: 1px solid var(--color-border);
   }
 
+  /* Indicadores visuais de campos alterados (modo edição) */
+  .field--modified .field__label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .field--modified .field__label::after,
+  .recipe-videos-field--modified .recipe-create__section-title::after,
+  .recipe-ingredients--modified .recipe-form__ingredients-label::after {
+    content: 'Alterado';
+    display: inline-flex;
+    align-items: center;
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-soft);
+    border: 1px solid var(--color-accent-border);
+    color: var(--color-accent);
+    font-size: 0.7rem;
+    font-weight: var(--weight-semibold);
+    line-height: 1.4;
+    letter-spacing: var(--tracking-normal);
+  }
+
+  .field--modified .field__input,
+  .ingredient-row--modified .field__input {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent-soft);
+  }
+
+  .recipe-videos-field--modified {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent-soft);
+  }
+
+  .recipe-videos-field--modified .recipe-create__section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .recipe-videos-field--modified .recipe-create__section-title::after {
+    background-color: var(--color-surface);
+  }
+
+  .recipe-ingredients--modified .recipe-form__ingredients-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .recipe-dirty-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 3px var(--space-3);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-soft);
+    border: 1px solid var(--color-accent-border);
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .recipe-dirty-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent);
+  }
+
+  /* Modal de confirmação de descarte */
+  .confirm-modal {
+    width: min(440px, calc(100vw - 2rem));
+    max-width: min(440px, calc(100vw - 2rem));
+    margin: auto;
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .confirm-modal::backdrop {
+    background-color: var(--color-backdrop);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .confirm-modal[open] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    animation: modal-enter var(--duration-base) var(--ease-standard);
+  }
+
+  .confirm-modal__title {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+  }
+
+  .confirm-modal__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    padding-top: var(--space-2);
+  }
+
   @media (max-width: 640px) {
     .video-modal__header,
     .video-modal__toolbar,

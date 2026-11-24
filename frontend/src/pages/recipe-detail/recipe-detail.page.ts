@@ -235,7 +235,10 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
   main.innerHTML = `
       <div class="recipe-detail-actions">
         <button id="detail-back" type="button" class="btn btn--secondary">← Voltar para receitas</button>
-        <button id="detail-delete" type="button" class="btn btn--danger" hidden>Excluir receita</button>
+        <div class="row">
+          <button id="detail-edit" type="button" class="btn btn--secondary" hidden>Editar receita</button>
+          <button id="detail-delete" type="button" class="btn btn--danger" hidden>Excluir receita</button>
+        </div>
       </div>
 
       <div id="detail-alert" class="alert" role="alert" hidden></div>
@@ -246,11 +249,12 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
   container.append(topbar.element, main);
 
   const backBtn = main.querySelector<HTMLButtonElement>('#detail-back');
+  const editBtn = main.querySelector<HTMLButtonElement>('#detail-edit');
   const deleteBtn = main.querySelector<HTMLButtonElement>('#detail-delete');
   const alertBox = main.querySelector<HTMLDivElement>('#detail-alert');
   const contentEl = main.querySelector<HTMLElement>('#detail-content');
 
-  if (!backBtn || !deleteBtn || !alertBox || !contentEl) {
+  if (!backBtn || !editBtn || !deleteBtn || !alertBox || !contentEl) {
     topbar.destroy();
     return;
   }
@@ -278,6 +282,7 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
 
   const loadRecipe = async (): Promise<void> => {
     setAlert(null);
+    editBtn.hidden = true;
     deleteBtn.hidden = true;
     renderStatusText('Carregando receita...');
 
@@ -287,6 +292,7 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
 
       document.title = `${recipe.title} — CookHub`;
       contentEl.replaceChildren(renderRecipeContent(recipe));
+      editBtn.hidden = false;
       deleteBtn.hidden = false;
     } catch (err) {
       if (isUnmounted) return;
@@ -312,6 +318,10 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
 
   const handleBack = (): void => {
     ctx.navigate('/');
+  };
+
+  const handleEdit = (): void => {
+    ctx.navigate(`/recipes/${recipeId}/edit`);
   };
 
   const handleDelete = async (): Promise<void> => {
@@ -348,6 +358,7 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
   };
 
   backBtn.addEventListener('click', handleBack);
+  editBtn.addEventListener('click', handleEdit);
   deleteBtn.addEventListener('click', handleDelete);
 
   void loadRecipe();
@@ -356,6 +367,7 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
     isUnmounted = true;
     topbar.destroy();
     backBtn.removeEventListener('click', handleBack);
+    editBtn.removeEventListener('click', handleEdit);
     deleteBtn.removeEventListener('click', handleDelete);
   };
 };
