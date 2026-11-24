@@ -1,10 +1,11 @@
 @layer pages {
   .recipe-detail-main {
-    padding-block: var(--space-7);
-    max-width: var(--container-md);
+    padding-top: var(--page-padding-top);
+    padding-bottom: var(--page-padding-bottom);
   }
 
   .recipe-detail-actions {
+    min-height: var(--control-height);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -103,6 +104,7 @@
     white-space: pre-line;
     line-height: var(--leading-relaxed);
     color: var(--color-text-secondary);
+    max-width: 72ch;
   }
 
   .recipe-detail__videos {
@@ -153,11 +155,5 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
     transition: color var(--duration-fast) var(--ease-standard);
-  }
-
-  @media (max-width: 640px) {
-    .recipe-detail-main {
-      padding-block: var(--space-5);
-    }
   }
 }

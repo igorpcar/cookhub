@@ -20,11 +20,15 @@
     --radius-lg: 14px;
     --radius-pill: 9999px;
 
-    /* Containers */
+    /* Containers e alinhamento de cabeçalho de página */
     --container-sm: 420px;
     --container-md: 760px;
     --container-lg: 1040px;
     --container-xl: 1560px;
+    --container-gutter: var(--space-5);
+    --page-padding-top: var(--space-6);
+    --page-padding-bottom: var(--space-7);
+    --page-header-max-width: calc(var(--container-lg) - var(--container-gutter) * 2);
 
     /* Alturas de controle */
     --control-height: 40px;
