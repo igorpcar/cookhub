@@ -3,12 +3,14 @@
     width: 100%;
     max-width: var(--container-lg);
     margin-inline: auto;
-    padding-inline: var(--space-5);
+    padding-inline: var(--container-gutter);
   }
 
   @media (max-width: 640px) {
-    .container {
-      padding-inline: var(--space-4);
+    :root {
+      --container-gutter: var(--space-4);
+      --page-padding-top: var(--space-5);
+      --page-padding-bottom: var(--space-6);
     }
   }
 

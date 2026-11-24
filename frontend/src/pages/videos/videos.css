@@ -1,21 +1,26 @@
 @layer pages {
   .videos-main {
     max-width: var(--container-xl);
-    padding-block: var(--space-4);
-    gap: var(--space-3);
+    padding-top: var(--page-padding-top);
+    padding-bottom: var(--space-4);
+    gap: var(--space-4);
   }
 
   .videos-header {
+    width: 100%;
+    max-width: var(--page-header-max-width);
+    margin-inline: auto;
+    min-height: var(--control-height);
     flex: 0 0 auto;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: var(--space-4);
     flex-wrap: wrap;
   }
 
   .videos-header__title {
-    font-size: var(--text-xl);
+    font-size: var(--text-2xl);
     font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-tight);
   }
@@ -175,7 +180,8 @@
     .videos-main {
       height: calc(100dvh - 61px);
       max-height: 1020px;
-      padding-block: var(--space-4);
+      padding-top: var(--page-padding-top);
+      padding-bottom: var(--space-4);
       gap: var(--space-4);
     }
 

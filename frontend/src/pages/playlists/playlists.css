@@ -1,13 +1,15 @@
 @layer pages {
   .playlists-main {
-    padding-block: var(--space-7);
+    padding-top: var(--page-padding-top);
+    padding-bottom: var(--page-padding-bottom);
   }
 
   .playlists-header {
+    min-height: var(--control-height);
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: var(--space-4);
     flex-wrap: wrap;
   }
 
@@ -92,10 +94,6 @@
   }
 
   @media (max-width: 640px) {
-    .playlists-main {
-      padding-block: var(--space-5);
-    }
-
     .playlist-item__info {
       align-items: flex-start;
     }

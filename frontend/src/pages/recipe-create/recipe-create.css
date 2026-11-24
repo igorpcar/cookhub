@@ -1,10 +1,11 @@
 @layer pages {
   .recipe-create-main {
-    padding-block: var(--space-7);
-    max-width: var(--container-md);
+    padding-top: var(--page-padding-top);
+    padding-bottom: var(--page-padding-bottom);
   }
 
   .recipe-create-header {
+    min-height: var(--control-height);
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -496,10 +497,6 @@
   }
 
   @media (max-width: 640px) {
-    .recipe-create-main {
-      padding-block: var(--space-5);
-    }
-
     .video-modal__header,
     .video-modal__toolbar,
     .video-modal__body,
