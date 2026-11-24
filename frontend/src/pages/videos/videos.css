@@ -1,9 +1,12 @@
 @layer pages {
   .videos-main {
-    padding-block: var(--space-7);
+    max-width: var(--container-xl);
+    padding-block: var(--space-4);
+    gap: var(--space-3);
   }
 
   .videos-header {
+    flex: 0 0 auto;
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -12,17 +15,18 @@
   }
 
   .videos-header__title {
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
     font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-tight);
   }
 
   .videos-filters {
+    flex: 0 0 auto;
     display: flex;
     gap: var(--space-2);
     align-items: center;
     flex-wrap: wrap;
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
@@ -51,15 +55,16 @@
 
   .videos-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: var(--space-5);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-4);
   }
 
   .video-card {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-4);
+    padding: var(--space-2);
+    text-decoration: none;
     transition:
       transform var(--duration-base) var(--ease-standard),
       border-color var(--duration-base) var(--ease-standard),
@@ -72,15 +77,15 @@
     box-shadow: var(--shadow-md);
   }
 
-  .video-card__link {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    text-decoration: none;
+  .video-card:hover .video-card__title {
+    color: var(--color-accent);
   }
 
-  .video-card__link:hover .video-card__title {
-    color: var(--color-accent);
+  .video-card__media {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
   }
 
   .video-card__thumb {
@@ -96,15 +101,48 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
     border: 1px solid var(--color-border);
   }
 
+  .video-card__badges {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    right: var(--space-2);
+    display: flex;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+
+  .video-card__badge {
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: rgba(28, 25, 23, 0.8);
+    color: var(--color-primary-text);
+    font-size: 0.7rem;
+    font-weight: var(--weight-medium);
+    line-height: 1.3;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .video-card__body {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: 0 var(--space-1) var(--space-1);
+    min-width: 0;
+  }
+
   .video-card__title {
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
-    line-height: var(--leading-snug);
+    line-height: 1.35;
+    min-height: 2.7em;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -112,30 +150,80 @@
     transition: color var(--duration-fast) var(--ease-standard);
   }
 
-  .video-card__badges {
-    display: flex;
-    gap: var(--space-1);
-    flex-wrap: wrap;
-  }
-
-  .video-card__footer {
-    margin-top: auto;
-    padding-top: var(--space-2);
+  .video-card__meta {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .videos-pagination {
+    flex: 0 0 auto;
+    margin-top: auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
     flex-wrap: wrap;
-    padding-top: var(--space-4);
+    padding-top: var(--space-3);
     border-top: 1px solid var(--color-border);
   }
 
-  @media (max-width: 640px) {
+  /* Em desktop largo, preenche toda a altura útil da viewport ajustando os cards */
+  @media (min-width: 1200px) and (min-height: 680px) {
     .videos-main {
-      padding-block: var(--space-5);
+      height: calc(100dvh - 61px);
+      max-height: 1020px;
+      padding-block: var(--space-4);
+      gap: var(--space-4);
+    }
+
+    .videos-grid {
+      flex: 1 1 0;
+      min-height: 0;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+
+    .video-card {
+      height: 100%;
+      min-height: 0;
+      padding: var(--space-3);
+    }
+
+    .video-card__media {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    .video-card__thumb {
+      height: 100%;
+      aspect-ratio: auto;
+    }
+  }
+
+  @media (max-width: 1199px) {
+    .videos-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+  }
+
+  @media (max-width: 899px) {
+    .videos-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 639px) {
+    .videos-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 439px) {
+    .videos-grid {
+      grid-template-columns: 1fr;
     }
   }
 }

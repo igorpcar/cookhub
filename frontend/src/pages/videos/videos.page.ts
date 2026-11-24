@@ -10,23 +10,23 @@ import { videoService } from '../../services/video.service';
 import type { Playlist } from '../../types/playlist';
 import type { Video } from '../../types/recipe';
 
-const VIDEOS_PAGE_SIZE = 12;
+const VIDEOS_PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 
 function createVideoCard(video: Video, playlistTitle?: string): HTMLElement {
-  const card = document.createElement('article');
-  card.className = 'card video-card';
-
   const ytUrl =
     video.video_url ||
     `https://www.youtube.com/watch?v=${encodeURIComponent(video.youtube_video_id)}`;
 
-  const link = document.createElement('a');
-  link.className = 'video-card__link';
-  link.href = ytUrl;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.title = `Abrir "${video.title}" no YouTube`;
+  const card = document.createElement('a');
+  card.className = 'card video-card';
+  card.href = ytUrl;
+  card.target = '_blank';
+  card.rel = 'noopener noreferrer';
+  card.title = `Abrir "${video.title}" no YouTube`;
+
+  const media = document.createElement('div');
+  media.className = 'video-card__media';
 
   if (video.thumbnail_url) {
     const img = document.createElement('img');
@@ -34,29 +34,12 @@ function createVideoCard(video: Video, playlistTitle?: string): HTMLElement {
     img.src = video.thumbnail_url;
     img.alt = video.title;
     img.loading = 'lazy';
-    link.appendChild(img);
+    media.appendChild(img);
   } else {
     const placeholder = document.createElement('div');
     placeholder.className = 'video-card__thumb video-card__thumb--placeholder';
     placeholder.textContent = 'Sem miniatura';
-    link.appendChild(placeholder);
-  }
-
-  const title = document.createElement('h2');
-  title.className = 'video-card__title';
-  title.textContent = video.title;
-  link.appendChild(title);
-
-  card.appendChild(link);
-
-  const metaParts: string[] = [];
-  if (video.channel_title) metaParts.push(video.channel_title);
-  if (playlistTitle) metaParts.push(playlistTitle);
-  if (metaParts.length > 0) {
-    const meta = document.createElement('p');
-    meta.className = 'text-muted';
-    meta.textContent = metaParts.join(' • ');
-    card.appendChild(meta);
+    media.appendChild(placeholder);
   }
 
   const recipeCount = video.recipe_count ?? 0;
@@ -66,7 +49,7 @@ function createVideoCard(video: Video, playlistTitle?: string): HTMLElement {
 
     if (recipeCount > 0) {
       const badge = document.createElement('span');
-      badge.className = 'tag';
+      badge.className = 'video-card__badge';
       badge.textContent =
         recipeCount === 1 ? 'Em 1 receita' : `Em ${recipeCount} receitas`;
       badges.appendChild(badge);
@@ -74,26 +57,31 @@ function createVideoCard(video: Video, playlistTitle?: string): HTMLElement {
 
     if (video.is_removed_from_playlist) {
       const removedBadge = document.createElement('span');
-      removedBadge.className = 'tag';
-      removedBadge.textContent = 'Removido da playlist';
+      removedBadge.className = 'video-card__badge';
+      removedBadge.textContent = 'Removido';
       badges.appendChild(removedBadge);
     }
 
-    card.appendChild(badges);
+    media.appendChild(badges);
   }
 
-  const footer = document.createElement('div');
-  footer.className = 'video-card__footer';
+  const body = document.createElement('div');
+  body.className = 'video-card__body';
 
-  const ytBtn = document.createElement('a');
-  ytBtn.href = ytUrl;
-  ytBtn.target = '_blank';
-  ytBtn.rel = 'noopener noreferrer';
-  ytBtn.className = 'btn btn--secondary btn--full';
-  ytBtn.textContent = 'Abrir no YouTube';
-  footer.appendChild(ytBtn);
+  const title = document.createElement('h2');
+  title.className = 'video-card__title';
+  title.textContent = video.title;
+  body.appendChild(title);
 
-  card.appendChild(footer);
+  const metaParts: string[] = [];
+  if (video.channel_title) metaParts.push(video.channel_title);
+  if (playlistTitle) metaParts.push(playlistTitle);
+  const meta = document.createElement('p');
+  meta.className = 'video-card__meta';
+  meta.textContent = metaParts.join(' • ') || 'YouTube';
+  body.appendChild(meta);
+
+  card.append(media, body);
   return card;
 }
 
@@ -150,8 +138,8 @@ export const mountVideosPage: PageMount = (container, ctx) => {
     <nav id="videos-pagination" class="videos-pagination" aria-label="Paginação de vídeos" hidden>
       <span id="videos-page-info" class="text-muted"></span>
       <div class="row">
-        <button id="videos-prev" type="button" class="btn btn--secondary">Anterior</button>
-        <button id="videos-next" type="button" class="btn btn--secondary">Próxima</button>
+        <button id="videos-prev" type="button" class="btn btn--secondary btn--sm">Anterior</button>
+        <button id="videos-next" type="button" class="btn btn--secondary btn--sm">Próxima</button>
       </div>
     </nav>
   `;
