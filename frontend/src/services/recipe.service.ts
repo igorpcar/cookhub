@@ -10,6 +10,13 @@ export const recipeService = {
     });
   },
 
+  async update(id: string, payload: SaveRecipePayload): Promise<Recipe> {
+    return apiRequest<Recipe>(`/api/v1/recipes/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
   async list(params: ListRecipesParams = {}): Promise<PageResult<Recipe>> {
     const query = new URLSearchParams();
     if (params.page !== undefined) query.set('page', String(params.page));

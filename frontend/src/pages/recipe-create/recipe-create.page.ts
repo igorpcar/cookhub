@@ -28,6 +28,27 @@ function parseTags(raw: string): string[] {
     .filter(Boolean);
 }
 
+interface IngredientSnapshot {
+  name: string;
+  quantity: string;
+  unit: string;
+  notes: string;
+}
+
+interface RecipeSnapshot {
+  title: string;
+  description: string;
+  prepTime: string;
+  cookTime: string;
+  servings: string;
+  difficulty: string;
+  tags: string[];
+  imageUrl: string;
+  instructions: string;
+  ingredients: IngredientSnapshot[];
+  videoIds: string[];
+}
+
 interface IngredientRowRefs {
   row: HTMLDivElement;
   nameInput: HTMLInputElement;
@@ -35,9 +56,14 @@ interface IngredientRowRefs {
   unitInput: HTMLInputElement;
   notesInput: HTMLInputElement;
   removeBtn: HTMLButtonElement;
+  initial?: IngredientSnapshot;
 }
 
-function createIngredientRow(onRemove: (refs: IngredientRowRefs) => void): IngredientRowRefs {
+function createIngredientRow(
+  onRemove: (refs: IngredientRowRefs) => void,
+  onChange: () => void,
+  initial?: IngredientSnapshot,
+): IngredientRowRefs {
   const row = document.createElement('div');
   row.className = 'ingredient-row';
 
@@ -71,6 +97,13 @@ function createIngredientRow(onRemove: (refs: IngredientRowRefs) => void): Ingre
   removeBtn.textContent = 'Remover';
   removeBtn.setAttribute('aria-label', 'Remover ingrediente');
 
+  if (initial) {
+    nameInput.value = initial.name;
+    quantityInput.value = initial.quantity;
+    unitInput.value = initial.unit;
+    notesInput.value = initial.notes;
+  }
+
   const refs: IngredientRowRefs = {
     row,
     nameInput,
@@ -78,8 +111,13 @@ function createIngredientRow(onRemove: (refs: IngredientRowRefs) => void): Ingre
     unitInput,
     notesInput,
     removeBtn,
+    initial,
   };
 
+  nameInput.addEventListener('input', onChange);
+  quantityInput.addEventListener('input', onChange);
+  unitInput.addEventListener('input', onChange);
+  notesInput.addEventListener('input', onChange);
   removeBtn.addEventListener('click', () => onRemove(refs));
   row.append(nameInput, quantityInput, unitInput, notesInput, removeBtn);
 
@@ -88,18 +126,18 @@ function createIngredientRow(onRemove: (refs: IngredientRowRefs) => void): Ingre
 
 interface VideoCardHandlers {
   selectedOrder: number | null;
+  otherRecipeCount: number;
   onToggleSelect: (video: Video) => void;
 }
 
 function createVideoPickerCard(video: Video, handlers: VideoCardHandlers): HTMLElement {
   const isSelected = handlers.selectedOrder !== null;
-  const recipeCount = video.recipe_count ?? 0;
-  const isAlreadyInRecipe = recipeCount > 0;
+  const isAlreadyInOtherRecipe = handlers.otherRecipeCount > 0;
 
   const card = document.createElement('article');
   card.className = 'video-picker-card';
   if (isSelected) card.classList.add('video-picker-card--selected');
-  if (isAlreadyInRecipe) card.classList.add('video-picker-card--used');
+  if (isAlreadyInOtherRecipe) card.classList.add('video-picker-card--used');
 
   const link = document.createElement('a');
   link.className = 'video-picker-card__link';
@@ -125,11 +163,13 @@ function createVideoPickerCard(video: Video, handlers: VideoCardHandlers): HTMLE
     media.appendChild(placeholder);
   }
 
-  if (isAlreadyInRecipe) {
+  if (isAlreadyInOtherRecipe) {
     const usedBadge = document.createElement('span');
     usedBadge.className = 'video-picker-card__used-badge';
     usedBadge.textContent =
-      recipeCount === 1 ? 'Já em receita' : `Em ${recipeCount} receitas`;
+      handlers.otherRecipeCount === 1
+        ? 'Já em receita'
+        : `Em ${handlers.otherRecipeCount} receitas`;
     media.appendChild(usedBadge);
   }
 
@@ -164,17 +204,43 @@ function createVideoPickerCard(video: Video, handlers: VideoCardHandlers): HTMLE
   return card;
 }
 
-export const mountRecipeCreatePage: PageMount = (container, ctx) => {
+function mountRecipeFormPage(
+  container: HTMLElement,
+  ctx: Parameters<PageMount>[1],
+  editRecipeId?: string,
+): ReturnType<PageMount> {
   if (!authStorage.getAccessToken()) {
     ctx.navigate('/login');
     return;
   }
 
-  document.title = 'Nova Receita — CookHub';
+  const isEditMode = Boolean(editRecipeId);
+  const submitLabel = isEditMode ? 'Salvar alterações' : 'Criar receita';
+
+  document.title = isEditMode ? 'Editar Receita — CookHub' : 'Nova Receita — CookHub';
+
+  let hasUnsavedChanges = false;
+  let dirtyFieldCount = 0;
+  let bypassDiscardGuard = false;
+  let pendingNavigationPath: string | null = null;
+  let openDiscardModal: ((path: string) => void) | null = null;
+
+  const guardedNavigate = (path: string): void => {
+    if (
+      !bypassDiscardGuard &&
+      hasUnsavedChanges &&
+      authStorage.getAccessToken() &&
+      openDiscardModal
+    ) {
+      openDiscardModal(path);
+      return;
+    }
+    ctx.navigate(path);
+  };
 
   const topbar = createTopbar({
     activePath: '/',
-    navigate: ctx.navigate,
+    navigate: guardedNavigate,
   });
 
   const main = document.createElement('main');
@@ -182,16 +248,21 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
   main.innerHTML = `
     <section class="recipe-create-header">
       <div class="stack stack--sm">
-        <h1 class="recipe-create-header__title">Nova Receita</h1>
-        <p class="text-muted">Preencha os dados da receita e vincule um ou mais vídeos das suas playlists.</p>
+        <h1 class="recipe-create-header__title">${isEditMode ? 'Editar Receita' : 'Nova Receita'}</h1>
+        <p class="text-muted">${
+          isEditMode
+            ? 'Atualize os dados da receita e gerencie os vídeos vinculados.'
+            : 'Preencha os dados da receita e vincule um ou mais vídeos das suas playlists.'
+        }</p>
       </div>
       <button id="create-back" type="button" class="btn btn--secondary">← Voltar</button>
     </section>
 
     <div id="create-alert" class="alert" role="alert" hidden></div>
+    <p id="recipe-form-loading" class="text-muted" ${isEditMode ? '' : 'hidden'}>Carregando receita...</p>
 
-    <form id="recipe-create-form" class="card stack" novalidate>
-      <div class="recipe-videos-field">
+    <form id="recipe-create-form" class="card stack" novalidate ${isEditMode ? 'hidden' : ''}>
+      <div id="recipe-videos-field" class="recipe-videos-field">
         <div class="recipe-videos-field__header">
           <div class="stack stack--sm">
             <h2 class="recipe-create__section-title">Vídeos vinculados</h2>
@@ -309,9 +380,9 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
         </div>
       </div>
 
-      <div class="stack stack--sm">
+      <div id="recipe-ingredients-group" class="recipe-ingredients stack stack--sm">
         <div class="recipe-form__ingredients-header">
-          <label class="field__label">Ingredientes</label>
+          <label class="field__label recipe-form__ingredients-label">Ingredientes</label>
           <button id="add-ingredient-btn" type="button" class="btn btn--secondary btn--sm">
             + Adicionar ingrediente
           </button>
@@ -332,13 +403,31 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
       </div>
 
       <div class="recipe-form__footer">
-        <span class="text-muted">* Campos obrigatórios</span>
+        <div class="row">
+          <span class="text-muted">* Campos obrigatórios</span>
+          <span id="recipe-dirty-badge" class="recipe-dirty-badge" hidden></span>
+        </div>
         <div class="row">
           <button id="create-cancel" type="button" class="btn btn--secondary">Cancelar</button>
-          <button id="create-submit" type="submit" class="btn btn--primary">Criar receita</button>
+          <button id="create-submit" type="submit" class="btn btn--primary">${submitLabel}</button>
         </div>
       </div>
     </form>
+
+    <dialog id="discard-changes-modal" class="confirm-modal" aria-labelledby="discard-modal-title">
+      <h2 id="discard-modal-title" class="confirm-modal__title">Descartar alterações?</h2>
+      <p id="discard-modal-message" class="text-muted">
+        Você fez alterações que ainda não foram salvas. Deseja descartá-las e sair?
+      </p>
+      <div class="confirm-modal__actions">
+        <button id="discard-modal-keep" type="button" class="btn btn--secondary">
+          Continuar editando
+        </button>
+        <button id="discard-modal-confirm" type="button" class="btn btn--danger">
+          Descartar alterações
+        </button>
+      </div>
+    </dialog>
 
     <dialog id="video-picker-modal" class="video-modal" aria-labelledby="video-modal-title">
       <header class="video-modal__header">
@@ -409,6 +498,7 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
   const backBtn = main.querySelector<HTMLButtonElement>('#create-back');
   const cancelBtn = main.querySelector<HTMLButtonElement>('#create-cancel');
   const alertBox = main.querySelector<HTMLDivElement>('#create-alert');
+  const loadingEl = main.querySelector<HTMLParagraphElement>('#recipe-form-loading');
 
   const openModalBtn = main.querySelector<HTMLButtonElement>('#open-videos-modal');
   const clearSelectedBtn = main.querySelector<HTMLButtonElement>('#selected-videos-clear');
@@ -432,6 +522,13 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
   const nextPageBtn = main.querySelector<HTMLButtonElement>('#video-picker-next');
 
   const recipeForm = main.querySelector<HTMLFormElement>('#recipe-create-form');
+  const videosFieldEl = main.querySelector<HTMLDivElement>('#recipe-videos-field');
+  const ingredientsGroupEl = main.querySelector<HTMLDivElement>('#recipe-ingredients-group');
+  const dirtyBadgeEl = main.querySelector<HTMLSpanElement>('#recipe-dirty-badge');
+  const discardModal = main.querySelector<HTMLDialogElement>('#discard-changes-modal');
+  const discardMessageEl = main.querySelector<HTMLParagraphElement>('#discard-modal-message');
+  const discardKeepBtn = main.querySelector<HTMLButtonElement>('#discard-modal-keep');
+  const discardConfirmBtn = main.querySelector<HTMLButtonElement>('#discard-modal-confirm');
   const titleInput = main.querySelector<HTMLInputElement>('#recipe-title');
   const titleError = main.querySelector<HTMLSpanElement>('#recipe-title-error');
   const descInput = main.querySelector<HTMLTextAreaElement>('#recipe-description');
@@ -454,6 +551,7 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     !backBtn ||
     !cancelBtn ||
     !alertBox ||
+    !loadingEl ||
     !openModalBtn ||
     !clearSelectedBtn ||
     !selectedListEl ||
@@ -473,6 +571,13 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     !prevPageBtn ||
     !nextPageBtn ||
     !recipeForm ||
+    !videosFieldEl ||
+    !ingredientsGroupEl ||
+    !dirtyBadgeEl ||
+    !discardModal ||
+    !discardMessageEl ||
+    !discardKeepBtn ||
+    !discardConfirmBtn ||
     !titleInput ||
     !titleError ||
     !descInput ||
@@ -502,8 +607,153 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
   let hasLoadedModalData = false;
   let showAssociatedVideos = false;
   let currentVideos: Video[] = [];
+  let initialSnapshot: RecipeSnapshot | null = null;
+  const initialRecipeVideoIds = new Set<string>();
   const selectedVideos = new Map<string, Video>();
   const ingredientRows: IngredientRowRefs[] = [];
+
+  const getCurrentIngredientsSnapshot = (): IngredientSnapshot[] => {
+    const list: IngredientSnapshot[] = [];
+    for (const row of ingredientRows) {
+      const name = row.nameInput.value.trim();
+      const quantity = row.quantityInput.value.trim();
+      const unit = row.unitInput.value.trim();
+      const notes = row.notesInput.value.trim();
+      if (!name && !quantity && !unit && !notes) continue;
+      list.push({ name, quantity, unit, notes });
+    }
+    return list;
+  };
+
+  const getCurrentSnapshot = (): RecipeSnapshot => ({
+    title: titleInput.value.trim(),
+    description: descInput.value.trim(),
+    prepTime: prepInput.value.trim(),
+    cookTime: cookInput.value.trim(),
+    servings: servingsInput.value.trim(),
+    difficulty: difficultySelect.value,
+    tags: parseTags(tagsInput.value).map((t) => t.toLowerCase()),
+    imageUrl: imageUrlInput.value.trim(),
+    instructions: instructionsInput.value.trim(),
+    ingredients: getCurrentIngredientsSnapshot(),
+    videoIds: Array.from(selectedVideos.keys()),
+  });
+
+  const setFieldModified = (el: HTMLElement, modified: boolean): void => {
+    const field = el.closest('.field');
+    if (field) {
+      field.classList.toggle('field--modified', modified);
+    }
+  };
+
+  const updateDirtyState = (): void => {
+    const current = getCurrentSnapshot();
+
+    if (!isEditMode || !initialSnapshot) {
+      hasUnsavedChanges =
+        !isEditMode &&
+        Boolean(
+          current.title ||
+            current.description ||
+            current.prepTime ||
+            current.cookTime ||
+            current.servings ||
+            current.difficulty ||
+            current.tags.length > 0 ||
+            current.imageUrl ||
+            current.instructions ||
+            current.ingredients.length > 0 ||
+            current.videoIds.length > 0,
+        );
+      dirtyFieldCount = 0;
+      dirtyBadgeEl.hidden = true;
+      return;
+    }
+
+    const titleChanged = current.title !== initialSnapshot.title;
+    const descChanged = current.description !== initialSnapshot.description;
+    const prepChanged = current.prepTime !== initialSnapshot.prepTime;
+    const cookChanged = current.cookTime !== initialSnapshot.cookTime;
+    const servingsChanged = current.servings !== initialSnapshot.servings;
+    const difficultyChanged = current.difficulty !== initialSnapshot.difficulty;
+    const tagsChanged =
+      JSON.stringify(current.tags) !== JSON.stringify(initialSnapshot.tags);
+    const imageUrlChanged = current.imageUrl !== initialSnapshot.imageUrl;
+    const instructionsChanged = current.instructions !== initialSnapshot.instructions;
+    const videosChanged =
+      JSON.stringify(current.videoIds) !== JSON.stringify(initialSnapshot.videoIds);
+    const ingredientsChanged =
+      JSON.stringify(current.ingredients) !== JSON.stringify(initialSnapshot.ingredients);
+
+    setFieldModified(titleInput, titleChanged);
+    setFieldModified(descInput, descChanged);
+    setFieldModified(prepInput, prepChanged);
+    setFieldModified(cookInput, cookChanged);
+    setFieldModified(servingsInput, servingsChanged);
+    setFieldModified(difficultySelect, difficultyChanged);
+    setFieldModified(tagsInput, tagsChanged);
+    setFieldModified(imageUrlInput, imageUrlChanged);
+    setFieldModified(instructionsInput, instructionsChanged);
+    videosFieldEl.classList.toggle('recipe-videos-field--modified', videosChanged);
+    ingredientsGroupEl.classList.toggle('recipe-ingredients--modified', ingredientsChanged);
+
+    for (const row of ingredientRows) {
+      const name = row.nameInput.value.trim();
+      const quantity = row.quantityInput.value.trim();
+      const unit = row.unitInput.value.trim();
+      const notes = row.notesInput.value.trim();
+      const hasAnyValue = Boolean(name || quantity || unit || notes);
+
+      const rowChanged = row.initial
+        ? name !== row.initial.name ||
+          quantity !== row.initial.quantity ||
+          unit !== row.initial.unit ||
+          notes !== row.initial.notes
+        : hasAnyValue;
+
+      row.row.classList.toggle('ingredient-row--modified', rowChanged);
+    }
+
+    const flags = [
+      titleChanged,
+      descChanged,
+      prepChanged,
+      cookChanged,
+      servingsChanged,
+      difficultyChanged,
+      tagsChanged,
+      imageUrlChanged,
+      instructionsChanged,
+      videosChanged,
+      ingredientsChanged,
+    ];
+    dirtyFieldCount = flags.filter(Boolean).length;
+    hasUnsavedChanges = dirtyFieldCount > 0;
+
+    if (dirtyFieldCount > 0) {
+      dirtyBadgeEl.textContent =
+        dirtyFieldCount === 1
+          ? '1 campo alterado'
+          : `${dirtyFieldCount} campos alterados`;
+      dirtyBadgeEl.hidden = false;
+    } else {
+      dirtyBadgeEl.hidden = true;
+      dirtyBadgeEl.textContent = '';
+    }
+  };
+
+  openDiscardModal = (path: string): void => {
+    pendingNavigationPath = path;
+    discardMessageEl.textContent =
+      isEditMode && dirtyFieldCount > 0
+        ? dirtyFieldCount === 1
+          ? 'Você alterou 1 campo e ainda não salvou. Deseja descartar as alterações e sair?'
+          : `Você alterou ${dirtyFieldCount} campos e ainda não salvou. Deseja descartar as alterações e sair?`
+        : 'Você tem alterações não salvas nesta receita. Deseja descartá-las e sair?';
+    if (!discardModal.open) {
+      discardModal.showModal();
+    }
+  };
 
   const setAlert = (message: string | null): void => {
     if (!message) {
@@ -620,6 +870,7 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
         selectedVideos.delete(video.id);
         renderSelectedVideos();
         renderVideoGrid();
+        updateDirtyState();
       });
 
       chip.append(link, removeBtn);
@@ -638,6 +889,7 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     }
     renderSelectedVideos();
     renderVideoGrid();
+    updateDirtyState();
   };
 
   const renderVideoGrid = (): void => {
@@ -645,9 +897,12 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
 
     const fragment = document.createDocumentFragment();
     for (const video of currentVideos) {
+      const totalRecipeCount = video.recipe_count ?? 0;
+      const ownCount = initialRecipeVideoIds.has(video.id) ? 1 : 0;
       fragment.appendChild(
         createVideoPickerCard(video, {
           selectedOrder: getSelectedOrder(video.id),
+          otherRecipeCount: Math.max(0, totalRecipeCount - ownCount),
           onToggleSelect: toggleSelectVideo,
         }),
       );
@@ -771,17 +1026,22 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     }
   };
 
-  const addIngredientRow = (focus = false): void => {
-    const refs = createIngredientRow((target) => {
-      const idx = ingredientRows.indexOf(target);
-      if (idx !== -1) {
-        ingredientRows.splice(idx, 1);
-      }
-      target.row.remove();
-      if (ingredientRows.length === 0) {
-        addIngredientRow(false);
-      }
-    });
+  const addIngredientRow = (focus = false, initial?: IngredientSnapshot): void => {
+    const refs = createIngredientRow(
+      (target) => {
+        const idx = ingredientRows.indexOf(target);
+        if (idx !== -1) {
+          ingredientRows.splice(idx, 1);
+        }
+        target.row.remove();
+        if (ingredientRows.length === 0) {
+          addIngredientRow(false);
+        }
+        updateDirtyState();
+      },
+      updateDirtyState,
+      initial,
+    );
     ingredientRows.push(refs);
     ingredientsListEl.appendChild(refs.row);
     if (focus) {
@@ -873,6 +1133,7 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     selectedVideos.clear();
     renderSelectedVideos();
     renderVideoGrid();
+    updateDirtyState();
   };
 
   const handlePrevPage = (): void => {
@@ -889,6 +1150,7 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     if (selectedVideos.size > 0) {
       renderSelectedVideos();
     }
+    updateDirtyState();
   };
 
   const handleAddIngredientClick = (): void => {
@@ -896,7 +1158,40 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
   };
 
   const handleBack = (): void => {
-    ctx.navigate('/');
+    guardedNavigate(editRecipeId ? `/recipes/${editRecipeId}` : '/');
+  };
+
+  const handleDiscardKeep = (): void => {
+    pendingNavigationPath = null;
+    if (discardModal.open) {
+      discardModal.close();
+    }
+  };
+
+  const handleDiscardConfirm = (): void => {
+    const target = pendingNavigationPath;
+    pendingNavigationPath = null;
+    bypassDiscardGuard = true;
+    hasUnsavedChanges = false;
+    if (discardModal.open) {
+      discardModal.close();
+    }
+    if (target) {
+      ctx.navigate(target);
+    }
+  };
+
+  const handleDiscardBackdropClick = (event: MouseEvent): void => {
+    if (event.target === discardModal) {
+      handleDiscardKeep();
+    }
+  };
+
+  const handleBeforeUnload = (event: BeforeUnloadEvent): void => {
+    if (!bypassDiscardGuard && hasUnsavedChanges) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
   };
 
   const handleFormSubmit = async (event: SubmitEvent): Promise<void> => {
@@ -960,7 +1255,7 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     submitBtn.textContent = 'Salvando...';
 
     try {
-      const created = await recipeService.create({
+      const payload = {
         title,
         description: descInput.value.trim(),
         instructions: instructionsInput.value.trim(),
@@ -972,10 +1267,16 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
         image_url: imageUrlInput.value.trim(),
         ingredients,
         video_ids: Array.from(selectedVideos.keys()),
-      });
+      };
+
+      const saved = editRecipeId
+        ? await recipeService.update(editRecipeId, payload)
+        : await recipeService.create(payload);
 
       if (!isUnmounted) {
-        ctx.navigate(`/recipes/${created.id}`);
+        bypassDiscardGuard = true;
+        hasUnsavedChanges = false;
+        ctx.navigate(`/recipes/${saved.id}`);
       }
     } catch (err) {
       if (isUnmounted || handleAuthError(err)) return;
@@ -996,13 +1297,83 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     } finally {
       if (!isUnmounted) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Criar receita';
+        submitBtn.textContent = submitLabel;
+      }
+    }
+  };
+
+  const loadExistingRecipe = async (id: string): Promise<void> => {
+    try {
+      const recipe = await recipeService.getById(id);
+      if (isUnmounted) return;
+
+      document.title = `Editar: ${recipe.title} — CookHub`;
+      titleInput.value = recipe.title;
+      descInput.value = recipe.description;
+      prepInput.value = recipe.prep_time_minutes > 0 ? String(recipe.prep_time_minutes) : '';
+      cookInput.value = recipe.cook_time_minutes > 0 ? String(recipe.cook_time_minutes) : '';
+      servingsInput.value = recipe.servings > 0 ? String(recipe.servings) : '';
+      difficultySelect.value = recipe.difficulty ?? '';
+      tagsInput.value = recipe.tags.join(', ');
+      imageUrlInput.value = recipe.image_url ?? '';
+      instructionsInput.value = recipe.instructions;
+
+      ingredientRows.length = 0;
+      ingredientsListEl.replaceChildren();
+      if (recipe.ingredients.length === 0) {
+        addIngredientRow(false);
+      } else {
+        const sorted = [...recipe.ingredients].sort((a, b) => a.position - b.position);
+        for (const ing of sorted) {
+          addIngredientRow(false, {
+            name: ing.name,
+            quantity: ing.quantity,
+            unit: ing.unit,
+            notes: ing.notes ?? '',
+          });
+        }
+      }
+
+      initialRecipeVideoIds.clear();
+      selectedVideos.clear();
+      for (const video of recipe.videos) {
+        initialRecipeVideoIds.add(video.id);
+        selectedVideos.set(video.id, video);
+      }
+      renderSelectedVideos();
+
+      initialSnapshot = getCurrentSnapshot();
+      updateDirtyState();
+
+      loadingEl.hidden = true;
+      recipeForm.hidden = false;
+    } catch (err) {
+      if (isUnmounted || handleAuthError(err)) return;
+      loadingEl.hidden = true;
+      if (err instanceof ApiError && (err.status === 404 || err.status === 422)) {
+        setAlert('Receita não encontrada.');
+      } else {
+        setAlert(
+          err instanceof ApiError ? err.message : 'Não foi possível carregar a receita.',
+        );
       }
     }
   };
 
   backBtn.addEventListener('click', handleBack);
   cancelBtn.addEventListener('click', handleBack);
+  discardKeepBtn.addEventListener('click', handleDiscardKeep);
+  discardConfirmBtn.addEventListener('click', handleDiscardConfirm);
+  discardModal.addEventListener('click', handleDiscardBackdropClick);
+  window.addEventListener('beforeunload', handleBeforeUnload);
+  titleInput.addEventListener('input', updateDirtyState);
+  descInput.addEventListener('input', updateDirtyState);
+  prepInput.addEventListener('input', updateDirtyState);
+  cookInput.addEventListener('input', updateDirtyState);
+  servingsInput.addEventListener('input', updateDirtyState);
+  difficultySelect.addEventListener('change', updateDirtyState);
+  tagsInput.addEventListener('input', updateDirtyState);
+  instructionsInput.addEventListener('input', updateDirtyState);
   openModalBtn.addEventListener('click', handleOpenModal);
   modalCloseBtn.addEventListener('click', handleCloseModal);
   modalDoneBtn.addEventListener('click', handleCloseModal);
@@ -1019,8 +1390,12 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
   addIngredientBtn.addEventListener('click', handleAddIngredientClick);
   recipeForm.addEventListener('submit', handleFormSubmit);
 
-  addIngredientRow(false);
-  renderSelectedVideos();
+  if (editRecipeId) {
+    void loadExistingRecipe(editRecipeId);
+  } else {
+    addIngredientRow(false);
+    renderSelectedVideos();
+  }
 
   return () => {
     isUnmounted = true;
@@ -1031,9 +1406,24 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     if (modal.open) {
       modal.close();
     }
+    if (discardModal.open) {
+      discardModal.close();
+    }
     topbar.destroy();
     backBtn.removeEventListener('click', handleBack);
     cancelBtn.removeEventListener('click', handleBack);
+    discardKeepBtn.removeEventListener('click', handleDiscardKeep);
+    discardConfirmBtn.removeEventListener('click', handleDiscardConfirm);
+    discardModal.removeEventListener('click', handleDiscardBackdropClick);
+    window.removeEventListener('beforeunload', handleBeforeUnload);
+    titleInput.removeEventListener('input', updateDirtyState);
+    descInput.removeEventListener('input', updateDirtyState);
+    prepInput.removeEventListener('input', updateDirtyState);
+    cookInput.removeEventListener('input', updateDirtyState);
+    servingsInput.removeEventListener('input', updateDirtyState);
+    difficultySelect.removeEventListener('change', updateDirtyState);
+    tagsInput.removeEventListener('input', updateDirtyState);
+    instructionsInput.removeEventListener('input', updateDirtyState);
     openModalBtn.removeEventListener('click', handleOpenModal);
     modalCloseBtn.removeEventListener('click', handleCloseModal);
     modalDoneBtn.removeEventListener('click', handleCloseModal);
@@ -1050,4 +1440,16 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
     addIngredientBtn.removeEventListener('click', handleAddIngredientClick);
     recipeForm.removeEventListener('submit', handleFormSubmit);
   };
+}
+
+export const mountRecipeCreatePage: PageMount = (container, ctx) =>
+  mountRecipeFormPage(container, ctx);
+
+export const mountRecipeEditPage: PageMount = (container, ctx) => {
+  const recipeId = ctx.params.id;
+  if (!recipeId) {
+    ctx.navigate('/');
+    return;
+  }
+  return mountRecipeFormPage(container, ctx, recipeId);
 };
