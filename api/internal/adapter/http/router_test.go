@@ -391,3 +391,47 @@ func TestListRecipesFilterByIngredient(t *testing.T) {
 		t.Fatalf("expected only Lasanha à Bolonhesa, got %+v", multiPage.Items)
 	}
 }
+
+func TestListRecipesFilterByPartialTag(t *testing.T) {
+	app := newTestApp()
+
+	regRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
+		"name":     "Elena",
+		"email":    "elena@cookhub.dev",
+		"password": "password123",
+	})
+	if regRes.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on register, got %d: %s", regRes.Code, regRes.Body.String())
+	}
+	token := decodeBody[service.AuthResponse](t, regRes).Tokens.AccessToken
+
+	for _, payload := range []map[string]any{
+		{"title": "Sanduíche Natural", "tags": []string{"lanche", "rapido"}},
+		{"title": "Sopa de Legumes", "tags": []string{"jantar"}},
+	} {
+		res := app.doJSON(t, http.MethodPost, "/api/v1/recipes", token, payload)
+		if res.Code != http.StatusCreated {
+			t.Fatalf("expected 201 creating recipe, got %d: %s", res.Code, res.Body.String())
+		}
+	}
+
+	// Partial tag "lan" matches "lanche".
+	partialRes := app.doJSON(t, http.MethodGet, "/api/v1/recipes?tag=lan", token, nil)
+	if partialRes.Code != http.StatusOK {
+		t.Fatalf("expected 200 on partial tag filter, got %d: %s", partialRes.Code, partialRes.Body.String())
+	}
+	partialPage := decodeBody[domain.PageResult[domain.Recipe]](t, partialRes)
+	if partialPage.TotalItems != 1 || partialPage.Items[0].Title != "Sanduíche Natural" {
+		t.Fatalf("expected Sanduíche Natural for tag=lan, got %+v", partialPage.Items)
+	}
+
+	// Leading '#' and uppercase are handled seamlessly.
+	hashRes := app.doJSON(t, http.MethodGet, "/api/v1/recipes?tag=%23LAN", token, nil)
+	if hashRes.Code != http.StatusOK {
+		t.Fatalf("expected 200 on #LAN tag filter, got %d: %s", hashRes.Code, hashRes.Body.String())
+	}
+	hashPage := decodeBody[domain.PageResult[domain.Recipe]](t, hashRes)
+	if hashPage.TotalItems != 1 || hashPage.Items[0].Title != "Sanduíche Natural" {
+		t.Fatalf("expected Sanduíche Natural for tag=#LAN, got %+v", hashPage.Items)
+	}
+}

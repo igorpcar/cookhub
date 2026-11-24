@@ -64,7 +64,7 @@ func (s *RecipeService) GetByID(ctx context.Context, userID, recipeID uuid.UUID)
 func (s *RecipeService) List(ctx context.Context, userID uuid.UUID, filter domain.RecipeFilter) (domain.PageResult[domain.Recipe], error) {
 	filter.Page = filter.Page.Normalize()
 	filter.Query = strings.TrimSpace(filter.Query)
-	filter.Tag = strings.ToLower(strings.TrimSpace(filter.Tag))
+	filter.Tag = strings.TrimSpace(strings.TrimPrefix(strings.ToLower(strings.TrimSpace(filter.Tag)), "#"))
 
 	if len(filter.Ingredients) > 0 {
 		normalized := make([]string, 0, len(filter.Ingredients))
