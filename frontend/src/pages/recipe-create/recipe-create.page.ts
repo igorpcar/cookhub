@@ -10,7 +10,7 @@ import { authStorage } from '../../services/storage';
 import { videoService } from '../../services/video.service';
 import type { IngredientInput, Video } from '../../types/recipe';
 
-const VIDEOS_PAGE_SIZE = 6;
+const VIDEOS_PAGE_SIZE = 18;
 const SEARCH_DEBOUNCE_MS = 300;
 
 function parseNonNegativeInt(raw: string): number {
@@ -146,12 +146,10 @@ function createVideoPickerCard(video: Video, handlers: VideoCardHandlers): HTMLE
 
   link.append(media, title);
 
-  if (video.channel_title) {
-    const channel = document.createElement('p');
-    channel.className = 'text-muted';
-    channel.textContent = video.channel_title;
-    link.appendChild(channel);
-  }
+  const channel = document.createElement('p');
+  channel.className = 'video-picker-card__channel text-muted';
+  channel.textContent = video.channel_title || 'YouTube';
+  link.appendChild(channel);
 
   const selectBtn = document.createElement('button');
   selectBtn.type = 'button';
@@ -347,6 +345,9 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
         <div class="row">
           <h2 id="video-modal-title" class="video-modal__title">Selecionar vídeos</h2>
           <span id="video-modal-selected-count" class="tag">0 selecionado(s)</span>
+          <span id="video-picker-associated-hint" class="text-muted video-modal__hint">
+            Ocultando vídeos já usados
+          </span>
         </div>
         <button id="video-modal-close" type="button" class="btn btn--secondary btn--sm">Fechar</button>
       </header>
@@ -371,20 +372,15 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
           <button id="video-picker-clear-filters" type="button" class="btn btn--secondary" hidden>
             Limpar
           </button>
-        </form>
-        <div class="video-modal__toolbar-meta">
-          <span id="video-picker-associated-hint" class="text-muted">
-            Ocultando vídeos já associados a receitas.
-          </span>
           <button
             id="video-picker-toggle-associated"
             type="button"
-            class="btn btn--secondary btn--sm"
+            class="btn btn--secondary"
             aria-pressed="false"
           >
             Mostrar vídeos já usados
           </button>
-        </div>
+        </form>
       </div>
 
       <div class="video-modal__body">
@@ -868,8 +864,8 @@ export const mountRecipeCreatePage: PageMount = (container, ctx) => {
       : 'Mostrar vídeos já usados';
     toggleAssociatedBtn.classList.toggle('video-modal__toggle--active', showAssociatedVideos);
     associatedHintEl.textContent = showAssociatedVideos
-      ? 'Exibindo também vídeos já associados a receitas (com transparência).'
-      : 'Ocultando vídeos já associados a receitas.';
+      ? 'Exibindo também vídeos já usados (com transparência)'
+      : 'Ocultando vídeos já usados';
     void loadVideos(1);
   };
 
