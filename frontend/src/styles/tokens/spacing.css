@@ -1,0 +1,41 @@
+/*
+ * Escala de espaçamento (base 4px), bordas, larguras de container, z-index e transições.
+ */
+@layer tokens {
+  :root {
+    /* Espaçamento */
+    --space-1: 0.25rem;   /* 4px */
+    --space-2: 0.5rem;    /* 8px */
+    --space-3: 0.75rem;   /* 12px */
+    --space-4: 1rem;      /* 16px */
+    --space-5: 1.5rem;    /* 24px */
+    --space-6: 2rem;      /* 32px */
+    --space-7: 2.5rem;    /* 40px */
+    --space-8: 3.5rem;    /* 56px */
+
+    /* Raios de borda */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-pill: 9999px;
+
+    /* Containers */
+    --container-sm: 420px;
+    --container-md: 760px;
+    --container-lg: 1040px;
+
+    /* Alturas de controle */
+    --control-height: 40px;
+    --control-height-sm: 32px;
+
+    /* Camadas de empilhamento */
+    --z-sticky: 20;
+    --z-modal: 50;
+
+    /* Movimento */
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --duration-fast: 140ms;
+    --duration-base: 200ms;
+  }
+}

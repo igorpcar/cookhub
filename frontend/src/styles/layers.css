@@ -1,6 +1,6 @@
 /*
- * Ordem global de camadas CSS.
- * Garante previsibilidade de especificidade conforme o app cresce,
- * sem precisar recorrer a !important.
+ * Ordem global de camadas CSS (@layer).
+ * Mantém a especificidade determinística e escalável conforme o app cresce,
+ * eliminando conflitos de cascata e a necessidade de !important.
  */
-@layer reset, tokens, layout, components, pages;
+@layer reset, tokens, layout, components, pages, utilities;

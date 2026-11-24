@@ -1,0 +1,72 @@
+@layer components {
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .field__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+  }
+
+  .field__input {
+    width: 100%;
+    min-height: var(--control-height);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    font-size: var(--text-sm);
+    color: var(--color-text);
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .field__input::placeholder {
+    color: var(--color-text-subtle);
+  }
+
+  .field__input:hover:not(:disabled):not(:focus) {
+    border-color: var(--color-border-strong);
+  }
+
+  .field__input:focus {
+    outline: none;
+    border-color: var(--color-border-focus);
+    box-shadow: var(--ring-focus);
+  }
+
+  select.field__input {
+    appearance: none;
+    padding-right: var(--space-6);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23706a61' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--space-3) center;
+    background-size: 14px;
+    cursor: pointer;
+  }
+
+  textarea.field__input {
+    min-height: 96px;
+    padding-block: var(--space-2);
+    line-height: var(--leading-normal);
+  }
+
+  input[type='checkbox'] {
+    accent-color: var(--color-primary);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .field__error {
+    min-height: 1.25em;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-danger);
+  }
+}

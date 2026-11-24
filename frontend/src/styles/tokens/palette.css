@@ -1,0 +1,38 @@
+/*
+ * Tokens primitivos de cor (paleta neutra quente + acento culinário sutil).
+ * Não devem ser usados diretamente em páginas; prefira os tokens semânticos.
+ */
+@layer tokens {
+  :root {
+    /* Neutros quentes (Stone / Alabaster) */
+    --stone-0: #ffffff;
+    --stone-50: #f8f7f4;
+    --stone-100: #f2efe9;
+    --stone-150: #ebe7df;
+    --stone-200: #e2ddd4;
+    --stone-300: #d1cbc0;
+    --stone-400: #9f988d;
+    --stone-500: #706a61;
+    --stone-600: #544f48;
+    --stone-700: #3a3631;
+    --stone-800: #292522;
+    --stone-900: #1c1917;
+
+    /* Acento editorial culinário (Terracota contida) */
+    --terracotta-50: #fdf4ef;
+    --terracotta-100: #f9e4d8;
+    --terracotta-500: #c2572b;
+    --terracotta-600: #a64620;
+
+    /* Feedback semântico */
+    --green-50: #eff8f3;
+    --green-200: #b8e0ca;
+    --green-600: #1d7548;
+    --green-700: #165c38;
+
+    --red-50: #fdf3f2;
+    --red-200: #f2c5c0;
+    --red-600: #b9382c;
+    --red-700: #992b21;
+  }
+}

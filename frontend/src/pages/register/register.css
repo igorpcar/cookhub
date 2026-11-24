@@ -1,20 +1,39 @@
 @layer pages {
   .register-card {
     max-width: var(--container-sm);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
   }
 
   .register-header {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    padding-bottom: var(--space-2);
   }
 
   .register-header__title {
     font-size: var(--text-xl);
-    font-weight: 600;
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-tight);
   }
 
   .register-footer {
     text-align: center;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .register-footer a {
+    color: var(--color-text);
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .register-footer a:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
   }
 }
