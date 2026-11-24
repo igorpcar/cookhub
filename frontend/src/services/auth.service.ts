@@ -1,5 +1,5 @@
 import type { AuthResponse, LoginPayload, RegisterPayload, User } from '../types/auth';
-import { apiRequest } from './api';
+import { apiRequest, refreshSession } from './api';
 import { authStorage } from './storage';
 
 export const authService = {
@@ -19,6 +19,10 @@ export const authService = {
     });
     authStorage.saveSession(data);
     return data;
+  },
+
+  async refresh(): Promise<AuthResponse | null> {
+    return refreshSession();
   },
 
   async me(): Promise<User> {
