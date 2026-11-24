@@ -1,0 +1,20 @@
+@layer pages {
+  .register-card {
+    max-width: var(--container-sm);
+  }
+
+  .register-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .register-header__title {
+    font-size: var(--text-xl);
+    font-weight: 600;
+  }
+
+  .register-footer {
+    text-align: center;
+  }
+}

@@ -1,0 +1,20 @@
+@layer pages {
+  .login-card {
+    max-width: var(--container-sm);
+  }
+
+  .login-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .login-header__title {
+    font-size: var(--text-xl);
+    font-weight: 600;
+  }
+
+  .login-footer {
+    text-align: center;
+  }
+}

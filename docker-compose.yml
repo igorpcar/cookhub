@@ -18,7 +18,7 @@ services:
 
   api:
     build:
-      context: .
+      context: ./api
       dockerfile: Dockerfile
     container_name: cookhub-api
     depends_on:
@@ -27,7 +27,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       PORT: 8080
-      STORAGE_DRIVER: postgres
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-memory}
       DATABASE_URL: postgres://${POSTGRES_USER:-cookhub}:${POSTGRES_PASSWORD:-cookhub}@postgres:5432/${POSTGRES_DB:-cookhub}?sslmode=disable
       JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-in-production-32bytes}
       JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}

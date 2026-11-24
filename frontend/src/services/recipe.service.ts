@@ -1,0 +1,36 @@
+import type { PageResult } from '../types/pagination';
+import type { ListRecipesParams, Recipe, SaveRecipePayload } from '../types/recipe';
+import { apiRequest } from './api';
+
+export const recipeService = {
+  async create(payload: SaveRecipePayload): Promise<Recipe> {
+    return apiRequest<Recipe>('/api/v1/recipes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async list(params: ListRecipesParams = {}): Promise<PageResult<Recipe>> {
+    const query = new URLSearchParams();
+    if (params.page !== undefined) query.set('page', String(params.page));
+    if (params.pageSize !== undefined) query.set('page_size', String(params.pageSize));
+    if (params.q && params.q.trim() !== '') query.set('q', params.q.trim());
+    if (params.tag && params.tag.trim() !== '') query.set('tag', params.tag.trim());
+
+    const qs = query.toString();
+    const path = qs ? `/api/v1/recipes?${qs}` : '/api/v1/recipes';
+    return apiRequest<PageResult<Recipe>>(path, { method: 'GET' });
+  },
+
+  async getById(id: string): Promise<Recipe> {
+    return apiRequest<Recipe>(`/api/v1/recipes/${encodeURIComponent(id)}`, {
+      method: 'GET',
+    });
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiRequest<void>(`/api/v1/recipes/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
+};

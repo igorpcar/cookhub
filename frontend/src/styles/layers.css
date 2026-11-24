@@ -1,0 +1,6 @@
+/*
+ * Ordem global de camadas CSS.
+ * Garante previsibilidade de especificidade conforme o app cresce,
+ * sem precisar recorrer a !important.
+ */
+@layer reset, tokens, layout, components, pages;

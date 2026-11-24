@@ -8,20 +8,28 @@ The project follows **Hexagonal Architecture (Ports & Adapters)** designed for s
 
 ```text
 cookhub/
-├── cmd/api/                  # Composition root, dependency wiring, and graceful shutdown
-├── docs/                     # Embedded OpenAPI 3.0 specification
-├── migrations/               # SQL migrations embedded via embed.FS (auto-applied on startup)
-└── internal/
-    ├── config/               # Typed environment variable configuration
-    ├── domain/               # Pure entities, domain errors, and generic pagination
-    ├── port/                 # Interfaces (Repositories, YouTubeClient, Auth)
-    ├── service/              # Business logic, validation, and playlist sync diffing
-    └── adapter/
-        ├── auth/             # Bcrypt password hashing + JWT (Access & Refresh tokens)
-        ├── youtube/          # Official YouTube Data API v3 client + URL parser + MockClient
-        ├── postgres/         # pgx/v5 repositories with transactions and batched loading (no N+1)
-        ├── memory/           # Thread-safe in-memory store (fast tests & zero-DB dev mode)
-        └── http/             # chi v5 router, middlewares (Auth, CORS, slog), handlers, and interactive playground
+├── api/                          # Go REST API (Hexagonal Architecture)
+│   ├── cmd/api/                  # Composition root, dependency wiring, and graceful shutdown
+│   ├── docs/                     # Embedded OpenAPI 3.0 specification
+│   ├── migrations/               # SQL migrations embedded via embed.FS (auto-applied on startup)
+│   ├── internal/
+│   │   ├── config/               # Typed environment variable configuration
+│   │   ├── domain/               # Pure entities, domain errors, and generic pagination
+│   │   ├── port/                 # Interfaces (Repositories, YouTubeClient, Auth)
+│   │   ├── service/              # Business logic, validation, and playlist sync diffing
+│   │   └── adapter/
+│   │       ├── auth/             # Bcrypt password hashing + JWT (Access & Refresh tokens)
+│   │       ├── youtube/          # Official YouTube Data API v3 client + URL parser + MockClient
+│   │       ├── postgres/         # pgx/v5 repositories with transactions and batched loading (no N+1)
+│   │       ├── memory/           # Thread-safe in-memory store (fast tests & zero-DB dev mode)
+│   │       └── http/             # chi v5 router, middlewares (Auth, CORS, slog), handlers, and interactive playground
+│   ├── Dockerfile
+│   ├── go.mod
+│   └── go.sum
+├── frontend/                     # Frontend application (coming soon)
+├── docker-compose.yml
+├── Makefile
+└── .env.example
 ```
 
 ## Getting Started
@@ -39,7 +47,7 @@ docker compose up --build
 ```bash
 make run-memory
 # or:
-STORAGE_DRIVER=memory YOUTUBE_USE_MOCK=true go run ./cmd/api
+cd api && STORAGE_DRIVER=memory YOUTUBE_USE_MOCK=true go run ./cmd/api
 ```
 
 Once running, open `/docs` for the built-in interactive API Playground or `/openapi.yaml` for the OpenAPI 3.0 specification.

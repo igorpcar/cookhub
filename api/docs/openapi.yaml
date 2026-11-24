@@ -1,0 +1,404 @@
+openapi: 3.0.3
+info:
+  title: CookHub API
+  version: 1.0.0
+  description: Go REST API for managing public YouTube recipe playlists, saved videos, and cooking recipes.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            fields:
+              type: object
+              additionalProperties: { type: string }
+
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    TokenPair:
+      type: object
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        token_type: { type: string, example: Bearer }
+        expires_at: { type: string, format: date-time }
+
+    AuthResponse:
+      type: object
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        tokens: { $ref: '#/components/schemas/TokenPair' }
+
+    Playlist:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        youtube_playlist_id: { type: string }
+        source_url: { type: string }
+        title: { type: string }
+        description: { type: string }
+        channel_title: { type: string }
+        thumbnail_url: { type: string }
+        video_count: { type: integer }
+        last_synced_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SyncResult:
+      type: object
+      properties:
+        playlist: { $ref: '#/components/schemas/Playlist' }
+        added: { type: integer }
+        updated: { type: integer }
+        removed: { type: integer }
+        total: { type: integer }
+        synced_at: { type: string, format: date-time }
+
+    Video:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        playlist_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        youtube_video_id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        channel_title: { type: string }
+        thumbnail_url: { type: string }
+        video_url: { type: string }
+        position: { type: integer }
+        published_at: { type: string, format: date-time, nullable: true }
+        is_removed_from_playlist: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    Ingredient:
+      type: object
+      required: [name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        quantity: { type: string }
+        unit: { type: string }
+        notes: { type: string }
+        position: { type: integer }
+
+    SaveRecipeRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        instructions: { type: string }
+        prep_time_minutes: { type: integer, minimum: 0 }
+        cook_time_minutes: { type: integer, minimum: 0 }
+        servings: { type: integer, minimum: 0 }
+        difficulty: { type: string, enum: [easy, medium, hard] }
+        tags:
+          type: array
+          items: { type: string }
+        image_url: { type: string }
+        ingredients:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
+              quantity: { type: string }
+              unit: { type: string }
+              notes: { type: string }
+        video_ids:
+          type: array
+          items: { type: string, format: uuid }
+
+    Recipe:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        instructions: { type: string }
+        prep_time_minutes: { type: integer }
+        cook_time_minutes: { type: integer }
+        servings: { type: integer }
+        difficulty: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        image_url: { type: string }
+        ingredients:
+          type: array
+          items: { $ref: '#/components/schemas/Ingredient' }
+        videos:
+          type: array
+          items: { $ref: '#/components/schemas/Video' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+
+  /auth/login:
+    post:
+      summary: Authenticate user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Authenticated successfully
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+
+  /auth/refresh:
+    post:
+      summary: Refresh JWT tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200':
+          description: New token pair issued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+
+  /auth/me:
+    get:
+      summary: Get authenticated user profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Authenticated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+
+  /playlists:
+    post:
+      summary: Register a public YouTube playlist
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, example: "https://www.youtube.com/playlist?list=PLcookhubdemo01" }
+      responses:
+        '201':
+          description: Playlist created and synced
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncResult' }
+    get:
+      summary: List user playlists
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: List of playlists
+
+  /playlists/{id}/sync:
+    post:
+      summary: Synchronize playlist with live YouTube playlist
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Sync summary result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncResult' }
+
+  /playlists/{id}/videos:
+    get:
+      summary: List saved videos in a playlist (paginated)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: include_removed
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Paginated list of videos
+
+  /videos:
+    get:
+      summary: List user's saved videos (paginated)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+        - name: playlist_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: include_removed
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Paginated list of videos
+
+  /recipes:
+    post:
+      summary: Create a recipe
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveRecipeRequest' }
+      responses:
+        '201':
+          description: Recipe created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+    get:
+      summary: List user's recipes (paginated)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: tag
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Paginated list of recipes
+
+  /recipes/{id}:
+    get:
+      summary: Get recipe by ID
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Recipe details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+    put:
+      summary: Update a recipe
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveRecipeRequest' }
+      responses:
+        '200':
+          description: Recipe updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+    delete:
+      summary: Delete a recipe
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Recipe deleted

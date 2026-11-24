@@ -1,0 +1,113 @@
+@layer pages {
+  .videos-main {
+    padding-block: var(--space-6);
+  }
+
+  .videos-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .videos-header__title {
+    font-size: var(--text-xl);
+    font-weight: 600;
+  }
+
+  .videos-filters {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .videos-filters__search {
+    flex: 2 1 240px;
+  }
+
+  .videos-filters__playlist {
+    flex: 1 1 200px;
+  }
+
+  .videos-filters__checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .videos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .video-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+
+  .video-card__link {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    text-decoration: none;
+  }
+
+  .video-card__link:hover .video-card__title {
+    text-decoration: underline;
+  }
+
+  .video-card__thumb {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg);
+    display: block;
+  }
+
+  .video-card__thumb--placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    border: 1px solid var(--color-border);
+  }
+
+  .video-card__title {
+    font-size: var(--text-md);
+    font-weight: 600;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .video-card__badges {
+    display: flex;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+  }
+
+  .video-card__footer {
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
+  .videos-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+}

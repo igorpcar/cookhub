@@ -1,0 +1,70 @@
+@layer pages {
+  .playlists-main {
+    padding-block: var(--space-6);
+  }
+
+  .playlists-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .playlists-header__title {
+    font-size: var(--text-xl);
+    font-weight: 600;
+  }
+
+  .playlists-section-title {
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .playlist-form {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .playlist-form__field {
+    flex: 1 1 280px;
+  }
+
+  .playlist-item {
+    display: flex;
+    gap: var(--space-4);
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: var(--space-4);
+  }
+
+  .playlist-item__info {
+    display: flex;
+    gap: var(--space-3);
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+
+  .playlist-item__thumb {
+    width: 120px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg);
+    flex-shrink: 0;
+  }
+
+  .playlist-item__title {
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+
+  .playlist-item__actions {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+}

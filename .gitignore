@@ -3,3 +3,6 @@ coverage.out
 .env
 *.exe
 *.test
+node_modules/
+dist/
+.next/

@@ -1,0 +1,101 @@
+@layer pages {
+  .recipe-detail-main {
+    padding-block: var(--space-6);
+  }
+
+  .recipe-detail-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .recipe-detail__title {
+    font-size: var(--text-xl);
+    font-weight: 600;
+  }
+
+  .recipe-detail__image {
+    width: 100%;
+    max-height: 360px;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+  }
+
+  .recipe-detail__meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .recipe-detail__meta-item {
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+  }
+
+  .recipe-detail__meta-label {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .recipe-detail__meta-value {
+    font-weight: 600;
+  }
+
+  .recipe-detail__section-title {
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .recipe-detail__ingredients {
+    margin: 0;
+    padding-left: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .recipe-detail__instructions {
+    white-space: pre-line;
+  }
+
+  .recipe-detail__videos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .recipe-video {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3);
+    background-color: var(--color-bg);
+    text-decoration: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .recipe-video:hover {
+    border-color: var(--color-border-focus);
+  }
+
+  .recipe-video:hover .recipe-video__title {
+    text-decoration: underline;
+  }
+
+  .recipe-video__thumb {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+  }
+
+  .recipe-video__title {
+    font-weight: 600;
+  }
+}
