@@ -249,11 +249,10 @@ function mountRecipeFormPage(
     <section class="recipe-create-header">
       <div class="stack stack--sm">
         <h1 class="recipe-create-header__title">${isEditMode ? 'Editar Receita' : 'Nova Receita'}</h1>
-        <p class="text-muted">${
-          isEditMode
-            ? 'Atualize os dados da receita e gerencie os vídeos vinculados.'
-            : 'Preencha os dados da receita e vincule um ou mais vídeos das suas playlists.'
-        }</p>
+        <p class="text-muted">${isEditMode
+      ? 'Atualize os dados da receita e gerencie os vídeos vinculados.'
+      : 'Preencha os dados da receita e vincule um ou mais vídeos das suas playlists.'
+    }</p>
       </div>
       <button id="create-back" type="button" class="btn btn--secondary">← Voltar</button>
     </section>
@@ -262,23 +261,6 @@ function mountRecipeFormPage(
     <p id="recipe-form-loading" class="text-muted" ${isEditMode ? '' : 'hidden'}>Carregando receita...</p>
 
     <form id="recipe-create-form" class="card stack" novalidate ${isEditMode ? 'hidden' : ''}>
-      <div id="recipe-videos-field" class="recipe-videos-field">
-        <div class="recipe-videos-field__header">
-          <div class="stack stack--sm">
-            <h2 class="recipe-create__section-title">Vídeos vinculados</h2>
-            <span id="form-videos-summary" class="text-muted">Nenhum vídeo selecionado (opcional).</span>
-          </div>
-          <div class="row">
-            <button id="selected-videos-clear" type="button" class="btn btn--secondary btn--sm" hidden>
-              Limpar seleção
-            </button>
-            <button id="open-videos-modal" type="button" class="btn btn--primary">
-              Selecionar vídeos
-            </button>
-          </div>
-        </div>
-        <div id="selected-videos-list" class="selected-videos__list" hidden></div>
-      </div>
 
       <div class="field">
         <label for="recipe-title" class="field__label">Título *</label>
@@ -400,6 +382,24 @@ function mountRecipeFormPage(
           rows="6"
           placeholder="Passo a passo do preparo..."
         ></textarea>
+      </div>
+
+      <div id="recipe-videos-field" class="recipe-videos-field">
+        <div class="recipe-videos-field__header">
+          <div class="stack stack--sm">
+            <h2 class="recipe-create__section-title">Vídeos vinculados</h2>
+            <span id="form-videos-summary" class="text-muted">Nenhum vídeo selecionado (opcional).</span>
+          </div>
+          <div class="row">
+            <button id="selected-videos-clear" type="button" class="btn btn--secondary btn--sm" hidden>
+              Limpar seleção
+            </button>
+            <button id="open-videos-modal" type="button" class="btn btn--primary">
+              Selecionar vídeos
+            </button>
+          </div>
+        </div>
+        <div id="selected-videos-list" class="selected-videos__list" hidden></div>
       </div>
 
       <div class="recipe-form__footer">
@@ -654,16 +654,16 @@ function mountRecipeFormPage(
         !isEditMode &&
         Boolean(
           current.title ||
-            current.description ||
-            current.prepTime ||
-            current.cookTime ||
-            current.servings ||
-            current.difficulty ||
-            current.tags.length > 0 ||
-            current.imageUrl ||
-            current.instructions ||
-            current.ingredients.length > 0 ||
-            current.videoIds.length > 0,
+          current.description ||
+          current.prepTime ||
+          current.cookTime ||
+          current.servings ||
+          current.difficulty ||
+          current.tags.length > 0 ||
+          current.imageUrl ||
+          current.instructions ||
+          current.ingredients.length > 0 ||
+          current.videoIds.length > 0,
         );
       dirtyFieldCount = 0;
       dirtyBadgeEl.hidden = true;
@@ -706,9 +706,9 @@ function mountRecipeFormPage(
 
       const rowChanged = row.initial
         ? name !== row.initial.name ||
-          quantity !== row.initial.quantity ||
-          unit !== row.initial.unit ||
-          notes !== row.initial.notes
+        quantity !== row.initial.quantity ||
+        unit !== row.initial.unit ||
+        notes !== row.initial.notes
         : hasAnyValue;
 
       row.row.classList.toggle('ingredient-row--modified', rowChanged);
