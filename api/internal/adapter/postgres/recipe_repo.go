@@ -113,8 +113,8 @@ func (r *RecipeRepo) ListByUser(ctx context.Context, userID uuid.UUID, filter do
 		argIdx++
 	}
 	if filter.Tag != "" {
-		where = append(where, fmt.Sprintf("$%d = ANY(r.tags)", argIdx))
-		args = append(args, filter.Tag)
+		where = append(where, fmt.Sprintf("EXISTS (SELECT 1 FROM unnest(r.tags) AS t WHERE t ILIKE $%d)", argIdx))
+		args = append(args, "%"+filter.Tag+"%")
 		argIdx++
 	}
 	for _, ing := range filter.Ingredients {

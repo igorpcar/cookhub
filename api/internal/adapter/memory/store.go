@@ -354,7 +354,7 @@ func (r *RecipeRepo) ListByUser(_ context.Context, userID uuid.UUID, filter doma
 			!strings.Contains(strings.ToLower(rec.Description), q) {
 			continue
 		}
-		if tag != "" && !containsString(rec.Tags, tag) {
+		if tag != "" && !matchesTag(rec.Tags, tag) {
 			continue
 		}
 		if len(filter.Ingredients) > 0 && !matchesAllIngredients(rec.Ingredients, filter.Ingredients) {
@@ -430,9 +430,9 @@ func cloneRecipe(rec domain.Recipe) domain.Recipe {
 	return cp
 }
 
-func containsString(slice []string, target string) bool {
-	for _, s := range slice {
-		if s == target {
+func matchesTag(tags []string, term string) bool {
+	for _, s := range tags {
+		if strings.Contains(strings.ToLower(s), term) {
 			return true
 		}
 	}
