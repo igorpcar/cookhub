@@ -24,6 +24,7 @@
     --container-sm: 420px;
     --container-md: 760px;
     --container-lg: 1040px;
+    --container-xl: 1560px;
 
     /* Alturas de controle */
     --control-height: 40px;
