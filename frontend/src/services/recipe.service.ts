@@ -16,6 +16,9 @@ export const recipeService = {
     if (params.pageSize !== undefined) query.set('page_size', String(params.pageSize));
     if (params.q && params.q.trim() !== '') query.set('q', params.q.trim());
     if (params.tag && params.tag.trim() !== '') query.set('tag', params.tag.trim());
+    if (params.ingredient && params.ingredient.trim() !== '') {
+      query.set('ingredient', params.ingredient.trim());
+    }
 
     const qs = query.toString();
     const path = qs ? `/api/v1/recipes?${qs}` : '/api/v1/recipes';

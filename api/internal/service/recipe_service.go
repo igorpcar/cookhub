@@ -65,6 +65,23 @@ func (s *RecipeService) List(ctx context.Context, userID uuid.UUID, filter domai
 	filter.Page = filter.Page.Normalize()
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.Tag = strings.ToLower(strings.TrimSpace(filter.Tag))
+
+	if len(filter.Ingredients) > 0 {
+		normalized := make([]string, 0, len(filter.Ingredients))
+		seen := make(map[string]struct{}, len(filter.Ingredients))
+		for _, raw := range filter.Ingredients {
+			term := strings.ToLower(strings.TrimSpace(raw))
+			if term == "" {
+				continue
+			}
+			if _, ok := seen[term]; !ok {
+				seen[term] = struct{}{}
+				normalized = append(normalized, term)
+			}
+		}
+		filter.Ingredients = normalized
+	}
+
 	return s.recipes.ListByUser(ctx, userID, filter)
 }
 

@@ -353,6 +353,10 @@ paths:
         - name: tag
           in: query
           schema: { type: string }
+        - name: ingredient
+          in: query
+          description: Filter recipes by one or more comma-separated ingredient names
+          schema: { type: string }
       responses:
         '200':
           description: Paginated list of recipes

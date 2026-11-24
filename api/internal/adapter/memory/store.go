@@ -357,6 +357,9 @@ func (r *RecipeRepo) ListByUser(_ context.Context, userID uuid.UUID, filter doma
 		if tag != "" && !containsString(rec.Tags, tag) {
 			continue
 		}
+		if len(filter.Ingredients) > 0 && !matchesAllIngredients(rec.Ingredients, filter.Ingredients) {
+			continue
+		}
 		matched = append(matched, r.s.hydrateRecipeLocked(rec))
 	}
 
@@ -434,4 +437,20 @@ func containsString(slice []string, target string) bool {
 		}
 	}
 	return false
+}
+
+func matchesAllIngredients(ingredients []domain.Ingredient, requiredTerms []string) bool {
+	for _, term := range requiredTerms {
+		found := false
+		for _, ing := range ingredients {
+			if strings.Contains(strings.ToLower(ing.Name), term) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }

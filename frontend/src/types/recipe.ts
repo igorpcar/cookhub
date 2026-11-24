@@ -48,6 +48,7 @@ export interface ListRecipesParams {
   pageSize?: number;
   q?: string;
   tag?: string;
+  ingredient?: string;
 }
 
 export interface IngredientInput {

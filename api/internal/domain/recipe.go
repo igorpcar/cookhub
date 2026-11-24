@@ -38,7 +38,8 @@ type Recipe struct {
 
 // RecipeFilter defines optional filters when listing user recipes.
 type RecipeFilter struct {
-	Query string
-	Tag   string
-	Page  PageRequest
+	Query       string
+	Tag         string
+	Ingredients []string
+	Page        PageRequest
 }

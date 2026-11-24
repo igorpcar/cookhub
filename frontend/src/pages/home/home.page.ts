@@ -9,6 +9,7 @@ import { authStorage } from '../../services/storage';
 import type { Recipe } from '../../types/recipe';
 
 const PAGE_SIZE = 12;
+const FILTER_DEBOUNCE_MS = 300;
 
 const DIFFICULTY_LABELS: Record<string, string> = {
   easy: 'Fácil',
@@ -134,7 +135,13 @@ export const mountHomePage: PageMount = (container, ctx) => {
           placeholder="Filtrar por tag (ex: massa)"
           aria-label="Filtrar por tag"
         />
-        <button type="submit" class="btn btn--primary">Filtrar</button>
+        <input
+          id="home-ingredient"
+          type="text"
+          class="field__input"
+          placeholder="Filtrar por ingrediente (ex: queijo, tomate)"
+          aria-label="Filtrar por ingrediente"
+        />
         <button id="home-clear-filters" type="button" class="btn btn--secondary" hidden>Limpar</button>
       </form>
 
@@ -158,6 +165,7 @@ export const mountHomePage: PageMount = (container, ctx) => {
   const filterForm = main.querySelector<HTMLFormElement>('#home-filters');
   const searchInput = main.querySelector<HTMLInputElement>('#home-search');
   const tagInput = main.querySelector<HTMLInputElement>('#home-tag');
+  const ingredientInput = main.querySelector<HTMLInputElement>('#home-ingredient');
   const clearFiltersBtn = main.querySelector<HTMLButtonElement>('#home-clear-filters');
   const alertBox = main.querySelector<HTMLDivElement>('#home-alert');
   const recipesContainer = main.querySelector<HTMLElement>('#home-recipes');
@@ -172,6 +180,7 @@ export const mountHomePage: PageMount = (container, ctx) => {
     !filterForm ||
     !searchInput ||
     !tagInput ||
+    !ingredientInput ||
     !clearFiltersBtn ||
     !alertBox ||
     !recipesContainer ||
@@ -185,7 +194,23 @@ export const mountHomePage: PageMount = (container, ctx) => {
   }
 
   let currentPage = 1;
+  let requestSeq = 0;
+  let filterDebounceTimer: number | null = null;
   let isUnmounted = false;
+
+  const cancelDebounce = (): void => {
+    if (filterDebounceTimer !== null) {
+      window.clearTimeout(filterDebounceTimer);
+      filterDebounceTimer = null;
+    }
+  };
+
+  const syncClearButtonVisibility = (): void => {
+    const hasFilters = Boolean(
+      searchInput.value.trim() || tagInput.value.trim() || ingredientInput.value.trim(),
+    );
+    clearFiltersBtn.hidden = !hasFilters;
+  };
 
   const setAlert = (message: string | null): void => {
     if (!message) {
@@ -208,12 +233,14 @@ export const mountHomePage: PageMount = (container, ctx) => {
   };
 
   const loadRecipes = async (page: number): Promise<void> => {
+    const seq = ++requestSeq;
     currentPage = page;
     setAlert(null);
 
     const q = searchInput.value.trim();
     const tag = tagInput.value.trim();
-    clearFiltersBtn.hidden = !q && !tag;
+    const ingredient = ingredientInput.value.trim();
+    syncClearButtonVisibility();
 
     renderMessage('Carregando receitas...');
     paginationNav.hidden = true;
@@ -224,9 +251,10 @@ export const mountHomePage: PageMount = (container, ctx) => {
         pageSize: PAGE_SIZE,
         q,
         tag,
+        ingredient,
       });
 
-      if (isUnmounted) return;
+      if (isUnmounted || seq !== requestSeq) return;
 
       totalEl.textContent =
         result.total_items === 1
@@ -235,7 +263,7 @@ export const mountHomePage: PageMount = (container, ctx) => {
 
       if (result.items.length === 0) {
         renderMessage(
-          q || tag
+          q || tag || ingredient
             ? 'Nenhuma receita encontrada para os filtros informados.'
             : 'Você ainda não tem receitas salvas.',
         );
@@ -248,6 +276,7 @@ export const mountHomePage: PageMount = (container, ctx) => {
           recipe,
           (recipeId) => ctx.navigate(`/recipes/${recipeId}`),
           (selectedTag) => {
+            cancelDebounce();
             tagInput.value = selectedTag;
             void loadRecipes(1);
           },
@@ -263,7 +292,7 @@ export const mountHomePage: PageMount = (container, ctx) => {
       nextPageBtn.disabled = !result.has_next;
       paginationNav.hidden = result.total_pages <= 1;
     } catch (err) {
-      if (isUnmounted) return;
+      if (isUnmounted || seq !== requestSeq) return;
 
       if (err instanceof ApiError && err.status === 401) {
         authService.logout();
@@ -282,12 +311,24 @@ export const mountHomePage: PageMount = (container, ctx) => {
 
   const handleFilterSubmit = (event: SubmitEvent): void => {
     event.preventDefault();
+    cancelDebounce();
     void loadRecipes(1);
   };
 
+  const handleFilterInput = (): void => {
+    syncClearButtonVisibility();
+    cancelDebounce();
+    filterDebounceTimer = window.setTimeout(() => {
+      filterDebounceTimer = null;
+      void loadRecipes(1);
+    }, FILTER_DEBOUNCE_MS);
+  };
+
   const handleClearFilters = (): void => {
+    cancelDebounce();
     searchInput.value = '';
     tagInput.value = '';
+    ingredientInput.value = '';
     void loadRecipes(1);
   };
 
@@ -307,6 +348,9 @@ export const mountHomePage: PageMount = (container, ctx) => {
 
   newRecipeBtn.addEventListener('click', handleNewRecipe);
   filterForm.addEventListener('submit', handleFilterSubmit);
+  searchInput.addEventListener('input', handleFilterInput);
+  tagInput.addEventListener('input', handleFilterInput);
+  ingredientInput.addEventListener('input', handleFilterInput);
   clearFiltersBtn.addEventListener('click', handleClearFilters);
   prevPageBtn.addEventListener('click', handlePrevPage);
   nextPageBtn.addEventListener('click', handleNextPage);
@@ -315,9 +359,13 @@ export const mountHomePage: PageMount = (container, ctx) => {
 
   return () => {
     isUnmounted = true;
+    cancelDebounce();
     topbar.destroy();
     newRecipeBtn.removeEventListener('click', handleNewRecipe);
     filterForm.removeEventListener('submit', handleFilterSubmit);
+    searchInput.removeEventListener('input', handleFilterInput);
+    tagInput.removeEventListener('input', handleFilterInput);
+    ingredientInput.removeEventListener('input', handleFilterInput);
     clearFiltersBtn.removeEventListener('click', handleClearFilters);
     prevPageBtn.removeEventListener('click', handlePrevPage);
     nextPageBtn.removeEventListener('click', handleNextPage);

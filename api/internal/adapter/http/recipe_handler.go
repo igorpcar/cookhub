@@ -3,6 +3,7 @@ package httpapi
 import (
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/cookhub/api/internal/domain"
 	"github.com/cookhub/api/internal/service"
@@ -46,10 +47,20 @@ func (h *RecipeHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.URL.Query()
+	rawIngredients := q.Get("ingredient")
+	if rawIngredients == "" {
+		rawIngredients = q.Get("ingredients")
+	}
+	var ingredients []string
+	if rawIngredients != "" {
+		ingredients = strings.Split(rawIngredients, ",")
+	}
+
 	res, err := h.recipes.List(r.Context(), userID, domain.RecipeFilter{
-		Query: q.Get("q"),
-		Tag:   q.Get("tag"),
-		Page:  parsePageQuery(r),
+		Query:       q.Get("q"),
+		Tag:         q.Get("tag"),
+		Ingredients: ingredients,
+		Page:        parsePageQuery(r),
 	})
 	if err != nil {
 		writeError(w, h.logger, err)

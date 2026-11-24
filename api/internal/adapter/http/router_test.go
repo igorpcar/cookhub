@@ -324,3 +324,70 @@ func TestListVideosExcludeInRecipes(t *testing.T) {
 		}
 	}
 }
+
+func TestListRecipesFilterByIngredient(t *testing.T) {
+	app := newTestApp()
+
+	regRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
+		"name":     "Diego",
+		"email":    "diego@cookhub.dev",
+		"password": "password123",
+	})
+	if regRes.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on register, got %d: %s", regRes.Code, regRes.Body.String())
+	}
+	token := decodeBody[service.AuthResponse](t, regRes).Tokens.AccessToken
+
+	recipes := []map[string]any{
+		{
+			"title": "Lasanha à Bolonhesa",
+			"tags":  []string{"massa"},
+			"ingredients": []map[string]string{
+				{"name": "Molho de tomate", "quantity": "2", "unit": "xícaras"},
+				{"name": "Queijo parmesão", "quantity": "150", "unit": "g"},
+			},
+		},
+		{
+			"title": "Risoto de Cogumelos",
+			"tags":  []string{"risoto"},
+			"ingredients": []map[string]string{
+				{"name": "Arroz arbório", "quantity": "2", "unit": "xícaras"},
+				{"name": "Queijo parmesão", "quantity": "100", "unit": "g"},
+			},
+		},
+		{
+			"title": "Bolo de Cenoura",
+			"tags":  []string{"doce"},
+			"ingredients": []map[string]string{
+				{"name": "Cenoura", "quantity": "3", "unit": "unidades"},
+			},
+		},
+	}
+
+	for _, payload := range recipes {
+		res := app.doJSON(t, http.MethodPost, "/api/v1/recipes", token, payload)
+		if res.Code != http.StatusCreated {
+			t.Fatalf("expected 201 creating recipe, got %d: %s", res.Code, res.Body.String())
+		}
+	}
+
+	// Single ingredient matches 2 recipes (case-insensitive substring).
+	singleRes := app.doJSON(t, http.MethodGet, "/api/v1/recipes?ingredient=parmes%C3%A3o", token, nil)
+	if singleRes.Code != http.StatusOK {
+		t.Fatalf("expected 200 on single ingredient filter, got %d: %s", singleRes.Code, singleRes.Body.String())
+	}
+	singlePage := decodeBody[domain.PageResult[domain.Recipe]](t, singleRes)
+	if singlePage.TotalItems != 2 {
+		t.Fatalf("expected 2 recipes with parmesão, got %d", singlePage.TotalItems)
+	}
+
+	// Multiple comma-separated ingredients require all terms to match.
+	multiRes := app.doJSON(t, http.MethodGet, "/api/v1/recipes?ingredient=parmes%C3%A3o,tomate", token, nil)
+	if multiRes.Code != http.StatusOK {
+		t.Fatalf("expected 200 on multi ingredient filter, got %d: %s", multiRes.Code, multiRes.Body.String())
+	}
+	multiPage := decodeBody[domain.PageResult[domain.Recipe]](t, multiRes)
+	if multiPage.TotalItems != 1 || multiPage.Items[0].Title != "Lasanha à Bolonhesa" {
+		t.Fatalf("expected only Lasanha à Bolonhesa, got %+v", multiPage.Items)
+	}
+}

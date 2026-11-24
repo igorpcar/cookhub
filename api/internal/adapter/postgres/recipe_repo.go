@@ -103,35 +103,40 @@ func (r *RecipeRepo) GetByID(ctx context.Context, userID, recipeID uuid.UUID) (*
 func (r *RecipeRepo) ListByUser(ctx context.Context, userID uuid.UUID, filter domain.RecipeFilter) (domain.PageResult[domain.Recipe], error) {
 	page := filter.Page.Normalize()
 
-	where := []string{"user_id = $1"}
+	where := []string{"r.user_id = $1"}
 	args := []any{userID}
 	argIdx := 2
 
 	if filter.Query != "" {
-		where = append(where, fmt.Sprintf("(title ILIKE $%d OR description ILIKE $%d)", argIdx, argIdx))
+		where = append(where, fmt.Sprintf("(r.title ILIKE $%d OR r.description ILIKE $%d)", argIdx, argIdx))
 		args = append(args, "%"+filter.Query+"%")
 		argIdx++
 	}
 	if filter.Tag != "" {
-		where = append(where, fmt.Sprintf("$%d = ANY(tags)", argIdx))
+		where = append(where, fmt.Sprintf("$%d = ANY(r.tags)", argIdx))
 		args = append(args, filter.Tag)
+		argIdx++
+	}
+	for _, ing := range filter.Ingredients {
+		where = append(where, fmt.Sprintf("EXISTS (SELECT 1 FROM recipe_ingredients ri WHERE ri.recipe_id = r.id AND ri.name ILIKE $%d)", argIdx))
+		args = append(args, "%"+ing+"%")
 		argIdx++
 	}
 
 	whereSQL := strings.Join(where, " AND ")
 
 	var total int64
-	if err := r.pool.QueryRow(ctx, fmt.Sprintf("SELECT COUNT(*) FROM recipes WHERE %s", whereSQL), args...).Scan(&total); err != nil {
+	if err := r.pool.QueryRow(ctx, fmt.Sprintf("SELECT COUNT(*) FROM recipes r WHERE %s", whereSQL), args...).Scan(&total); err != nil {
 		return domain.PageResult[domain.Recipe]{}, err
 	}
 
 	listSQL := fmt.Sprintf(`
-		SELECT id, user_id, title, description, instructions,
-		       prep_time_minutes, cook_time_minutes, servings, difficulty,
-		       tags, image_url, created_at, updated_at
-		FROM recipes
+		SELECT r.id, r.user_id, r.title, r.description, r.instructions,
+		       r.prep_time_minutes, r.cook_time_minutes, r.servings, r.difficulty,
+		       r.tags, r.image_url, r.created_at, r.updated_at
+		FROM recipes r
 		WHERE %s
-		ORDER BY updated_at DESC, created_at DESC
+		ORDER BY r.updated_at DESC, r.created_at DESC
 		LIMIT $%d OFFSET $%d`, whereSQL, argIdx, argIdx+1)
 	args = append(args, page.PageSize, page.Offset())
 
