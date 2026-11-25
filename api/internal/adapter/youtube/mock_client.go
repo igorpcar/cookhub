@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/port"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/port"
 )
 
 // MockClient is a deterministic in-memory YouTubeClient for local development
@@ -27,10 +27,10 @@ func NewMockClient() *MockClient {
 
 	return &MockClient{
 		playlists: map[string]*port.RemotePlaylist{
-			"PLcookhubdemo01": {
-				YouTubePlaylistID: "PLcookhubdemo01",
+			"PLcooktubedemo01": {
+				YouTubePlaylistID: "PLcooktubedemo01",
 				Title:             "Receitas",
-				Description:       "Playlist de demonstração do CookHub",
+				Description:       "Playlist de demonstração do CookTube",
 				ChannelTitle:      "Igor Carreiro",
 				ThumbnailURL:      "https://i.ytimg.com/vi/I2AiRPI1lcY/maxresdefault.jpg",
 				Videos: []port.RemoteVideo{
@@ -104,14 +104,14 @@ func (m *MockClient) FetchPlaylist(_ context.Context, youtubePlaylistID string) 
 		YouTubePlaylistID: youtubePlaylistID,
 		Title:             fmt.Sprintf("Playlist Mock (%s)", youtubePlaylistID),
 		Description:       "Playlist gerada pelo cliente mock (configure YOUTUBE_API_KEY para dados reais do YouTube).",
-		ChannelTitle:      "CookHub Mock",
+		ChannelTitle:      "CookTube Mock",
 		ThumbnailURL:      "https://i.ytimg.com/vi/mock_video_1/hqdefault.jpg",
 		Videos: []port.RemoteVideo{
 			{
 				YouTubeVideoID: youtubePlaylistID + "_v1",
 				Title:          "Receita Mock #1 - Massa Caseira",
 				Description:    "Vídeo simulado #1",
-				ChannelTitle:   "CookHub Mock",
+				ChannelTitle:   "CookTube Mock",
 				ThumbnailURL:   "https://i.ytimg.com/vi/mock_video_1/hqdefault.jpg",
 				VideoURL:       CanonicalVideoURL(youtubePlaylistID + "_v1"),
 				Position:       0,
@@ -121,7 +121,7 @@ func (m *MockClient) FetchPlaylist(_ context.Context, youtubePlaylistID string) 
 				YouTubeVideoID: youtubePlaylistID + "_v2",
 				Title:          "Receita Mock #2 - Molho Pesto",
 				Description:    "Vídeo simulado #2",
-				ChannelTitle:   "CookHub Mock",
+				ChannelTitle:   "CookTube Mock",
 				ThumbnailURL:   "https://i.ytimg.com/vi/mock_video_2/hqdefault.jpg",
 				VideoURL:       CanonicalVideoURL(youtubePlaylistID + "_v2"),
 				Position:       1,

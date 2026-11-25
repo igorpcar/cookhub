@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CookHub API — Playground Interativo</title>
+  <title>CookTube API — Playground Interativo</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -207,7 +207,7 @@
 <body>
   <header>
     <div class="brand">
-      <span>CookHub API</span>
+      <span>CookTube API</span>
       <span class="brand-badge">Go + chi</span>
     </div>
     <div class="status-bar">
@@ -236,11 +236,11 @@
           <div class="row">
             <div>
               <label for="authName">Nome (para cadastro)</label>
-              <input id="authName" value="Chef CookHub" />
+              <input id="authName" value="Chef CookTube" />
             </div>
             <div>
               <label for="authEmail">E-mail</label>
-              <input id="authEmail" value="chef@cookhub.dev" />
+              <input id="authEmail" value="chef@cooktube.dev" />
             </div>
           </div>
           <label for="authPassword">Senha (mín. 8 caracteres)</label>
@@ -258,9 +258,9 @@
       <div id="tab-playlists" class="tab-panel hidden">
         <div class="card">
           <h2>Adicionar Playlist Pública do YouTube</h2>
-          <p class="hint">No modo mock de dev, use <code>PLcookhubdemo01</code> ou qualquer link de playlist do YouTube.</p>
+          <p class="hint">No modo mock de dev, use <code>PLcooktubedemo01</code> ou qualquer link de playlist do YouTube.</p>
           <label for="playlistUrl">URL ou ID da Playlist</label>
-          <input id="playlistUrl" value="https://www.youtube.com/playlist?list=PLcookhubdemo01" />
+          <input id="playlistUrl" value="https://www.youtube.com/playlist?list=PLcooktubedemo01" />
           <div class="actions">
             <button type="button" id="btnAddPlaylist">Adicionar &amp; Sincronizar</button>
             <button type="button" class="secondary" id="btnLoadPlaylists">Atualizar Lista</button>

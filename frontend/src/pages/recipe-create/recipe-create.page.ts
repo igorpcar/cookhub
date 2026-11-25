@@ -232,7 +232,7 @@ function mountRecipeFormPage(
   const isEditMode = Boolean(editRecipeId);
   const submitLabel = isEditMode ? 'Salvar alterações' : 'Criar receita';
 
-  document.title = isEditMode ? 'Editar Receita — CookHub' : 'Nova Receita — CookHub';
+  document.title = isEditMode ? 'Editar Receita — CookTube' : 'Nova Receita — CookTube';
 
   let hasUnsavedChanges = false;
   let dirtyFieldCount = 0;
@@ -1538,7 +1538,7 @@ function mountRecipeFormPage(
       const recipe = await recipeService.getById(id);
       if (isUnmounted) return;
 
-      document.title = `Editar: ${recipe.title} — CookHub`;
+      document.title = `Editar: ${recipe.title} — CookTube`;
       titleInput.value = recipe.title;
       descInput.value = recipe.description;
       prepInput.value = recipe.prep_time_minutes > 0 ? String(recipe.prep_time_minutes) : '';

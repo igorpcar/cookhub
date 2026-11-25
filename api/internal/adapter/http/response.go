@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/cookhub/api/internal/domain"
+	"github.com/cooktube/api/internal/domain"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )

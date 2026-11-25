@@ -3,7 +3,7 @@ package port
 import (
 	"context"
 
-	"github.com/cookhub/api/internal/domain"
+	"github.com/cooktube/api/internal/domain"
 	"github.com/google/uuid"
 )
 

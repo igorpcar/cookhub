@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/port"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/port"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
@@ -34,7 +34,7 @@ func NewJWTManager(secret string, accessTTL, refreshTTL time.Duration) *JWTManag
 		secret:     []byte(secret),
 		accessTTL:  accessTTL,
 		refreshTTL: refreshTTL,
-		issuer:     "cookhub-api",
+		issuer:     "cooktube-api",
 	}
 }
 

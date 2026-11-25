@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/port"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/port"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
 )

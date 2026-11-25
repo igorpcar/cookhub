@@ -100,7 +100,7 @@ export const mountPlaylistsPage: PageMount = (container, ctx) => {
     return;
   }
 
-  document.title = 'Playlists — CookHub';
+  document.title = 'Playlists — CookTube';
 
   const topbar = createTopbar({
     activePath: '/playlists',

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cookhub/api/migrations"
+	"github.com/cooktube/api/migrations"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

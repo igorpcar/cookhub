@@ -235,7 +235,7 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
     return;
   }
 
-  document.title = 'Receita — CookHub';
+  document.title = 'Receita — CookTube';
 
   const topbar = createTopbar({
     activePath: '/',
@@ -310,7 +310,7 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
       const recipe = await recipeService.getById(recipeId);
       if (isUnmounted) return;
 
-      document.title = `${recipe.title} — CookHub`;
+      document.title = `${recipe.title} — CookTube`;
       contentEl.replaceChildren(
         renderRecipeContent(recipe, (video) => videoPlayerModal.open(video)),
       );

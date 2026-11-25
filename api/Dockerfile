@@ -10,7 +10,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/cookhub-api ./cmd/api
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/cooktube-api ./cmd/api
 
 FROM alpine:3.21
 
@@ -20,7 +20,7 @@ RUN apk add --no-cache ca-certificates tzdata && \
 
 USER app
 WORKDIR /home/app
-COPY --from=builder /out/cookhub-api /usr/local/bin/cookhub-api
+COPY --from=builder /out/cooktube-api /usr/local/bin/cooktube-api
 
 EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/cookhub-api"]
+ENTRYPOINT ["/usr/local/bin/cooktube-api"]

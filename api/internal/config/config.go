@@ -31,7 +31,7 @@ func Load() (Config, error) {
 	cfg := Config{
 		AppEnv:            getEnv("APP_ENV", "development"),
 		Port:              getEnvInt("PORT", 8080),
-		DatabaseURL:       getEnv("DATABASE_URL", "postgres://cookhub:cookhub@localhost:5432/cookhub?sslmode=disable"),
+		DatabaseURL:       getEnv("DATABASE_URL", "postgres://cooktube:cooktube@localhost:5432/cooktube?sslmode=disable"),
 		StorageDriver:     strings.ToLower(getEnv("STORAGE_DRIVER", "postgres")),
 		JWTSecret:         getEnv("JWT_SECRET", "dev-only-change-me-in-production-32bytes"),
 		AccessTokenTTL:    getEnvDuration("JWT_ACCESS_TTL", 15*time.Minute),

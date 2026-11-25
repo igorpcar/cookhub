@@ -4,7 +4,7 @@ import (
 	_ "embed"
 	"net/http"
 
-	"github.com/cookhub/api/docs"
+	"github.com/cooktube/api/docs"
 )
 
 //go:embed playground.html

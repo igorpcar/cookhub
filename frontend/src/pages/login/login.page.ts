@@ -11,13 +11,13 @@ export const mountLoginPage: PageMount = (container, ctx) => {
     return;
   }
 
-  document.title = 'Login — CookHub';
+  document.title = 'Login — CookTube';
 
   container.innerHTML = `
     <main class="page-center">
       <section class="card login-card stack" aria-labelledby="login-title">
         <header class="login-header">
-          <h1 id="login-title" class="login-header__title">CookHub</h1>
+          <h1 id="login-title" class="login-header__title">CookTube</h1>
           <p class="text-muted">Entre na sua conta para continuar.</p>
         </header>
 

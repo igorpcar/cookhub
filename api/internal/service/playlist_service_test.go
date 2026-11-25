@@ -5,11 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/cookhub/api/internal/adapter/memory"
-	ytadapter "github.com/cookhub/api/internal/adapter/youtube"
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/port"
-	"github.com/cookhub/api/internal/service"
+	"github.com/cooktube/api/internal/adapter/memory"
+	ytadapter "github.com/cooktube/api/internal/adapter/youtube"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/port"
+	"github.com/cooktube/api/internal/service"
 	"github.com/google/uuid"
 )
 

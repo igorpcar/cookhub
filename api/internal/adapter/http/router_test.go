@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	authadapter "github.com/cookhub/api/internal/adapter/auth"
-	httpapi "github.com/cookhub/api/internal/adapter/http"
-	"github.com/cookhub/api/internal/adapter/memory"
-	storageadapter "github.com/cookhub/api/internal/adapter/storage"
-	ytadapter "github.com/cookhub/api/internal/adapter/youtube"
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/port"
-	"github.com/cookhub/api/internal/service"
+	authadapter "github.com/cooktube/api/internal/adapter/auth"
+	httpapi "github.com/cooktube/api/internal/adapter/http"
+	"github.com/cooktube/api/internal/adapter/memory"
+	storageadapter "github.com/cooktube/api/internal/adapter/storage"
+	ytadapter "github.com/cooktube/api/internal/adapter/youtube"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/port"
+	"github.com/cooktube/api/internal/service"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -77,7 +77,7 @@ func decodeBody[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 	return out
 }
 
-func TestEndToEndCookHubFlow(t *testing.T) {
+func TestEndToEndCookTubeFlow(t *testing.T) {
 	app := newTestApp()
 
 	// 1. Health endpoint.
@@ -95,7 +95,7 @@ func TestEndToEndCookHubFlow(t *testing.T) {
 	// 3. Register User A & Login.
 	regRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
 		"name":     "Ana Cozinheira",
-		"email":    "ana@cookhub.dev",
+		"email":    "ana@cooktube.dev",
 		"password": "password123",
 	})
 	if regRes.Code != http.StatusCreated {
@@ -103,7 +103,7 @@ func TestEndToEndCookHubFlow(t *testing.T) {
 	}
 
 	loginRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/login", "", map[string]string{
-		"email":    "ana@cookhub.dev",
+		"email":    "ana@cooktube.dev",
 		"password": "password123",
 	})
 	if loginRes.Code != http.StatusOK {
@@ -120,7 +120,7 @@ func TestEndToEndCookHubFlow(t *testing.T) {
 
 	// 4. Register a public YouTube playlist (creates record and pulls videos into the database).
 	addPLRes := app.doJSON(t, http.MethodPost, "/api/v1/playlists", tokenA, map[string]any{
-		"url": "https://www.youtube.com/playlist?list=PLcookhubdemo01",
+		"url": "https://www.youtube.com/playlist?list=PLcooktubedemo01",
 	})
 	if addPLRes.Code != http.StatusCreated {
 		t.Fatalf("expected 201 on add playlist, got %d: %s", addPLRes.Code, addPLRes.Body.String())
@@ -132,7 +132,7 @@ func TestEndToEndCookHubFlow(t *testing.T) {
 
 	// Duplicate playlist returns 409 Conflict.
 	dupPLRes := app.doJSON(t, http.MethodPost, "/api/v1/playlists", tokenA, map[string]any{
-		"url": "PLcookhubdemo01",
+		"url": "PLcooktubedemo01",
 	})
 	if dupPLRes.Code != http.StatusConflict {
 		t.Fatalf("expected 409 on duplicate playlist, got %d: %s", dupPLRes.Code, dupPLRes.Body.String())
@@ -140,7 +140,7 @@ func TestEndToEndCookHubFlow(t *testing.T) {
 
 	// Unknown sync_now field is rejected.
 	invalidSyncParamRes := app.doJSON(t, http.MethodPost, "/api/v1/playlists", tokenA, map[string]any{
-		"url":      "https://www.youtube.com/playlist?list=PLcookhubdemo02",
+		"url":      "https://www.youtube.com/playlist?list=PLcooktubedemo02",
 		"sync_now": false,
 	})
 	if invalidSyncParamRes.Code != http.StatusUnprocessableEntity {
@@ -159,9 +159,9 @@ func TestEndToEndCookHubFlow(t *testing.T) {
 
 	// 6. Sync playlist after YouTube gains a 4th video.
 	app.ytMock.SetPlaylist(&port.RemotePlaylist{
-		YouTubePlaylistID: "PLcookhubdemo01",
+		YouTubePlaylistID: "PLcooktubedemo01",
 		Title:             "Receitas Favoritas da Semana",
-		ChannelTitle:      "CookHub Demo Channel",
+		ChannelTitle:      "CookTube Demo Channel",
 		Videos: []port.RemoteVideo{
 			{YouTubeVideoID: "vid_lasanha_01", Title: "Lasanha à Bolonhesa Clássica", VideoURL: ytadapter.CanonicalVideoURL("vid_lasanha_01"), Position: 0},
 			{YouTubeVideoID: "vid_risoto_02", Title: "Risoto de Cogumelos Perfeito", VideoURL: ytadapter.CanonicalVideoURL("vid_risoto_02"), Position: 1},
@@ -231,7 +231,7 @@ func TestEndToEndCookHubFlow(t *testing.T) {
 	// 10. Multi-tenant isolation: User B cannot read or delete User A's recipe.
 	regBRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
 		"name":     "Bruno",
-		"email":    "bruno@cookhub.dev",
+		"email":    "bruno@cooktube.dev",
 		"password": "password123",
 	})
 	authB := decodeBody[service.AuthResponse](t, regBRes)
@@ -261,7 +261,7 @@ func TestListVideosExcludeInRecipes(t *testing.T) {
 
 	regRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
 		"name":     "Carla",
-		"email":    "carla@cookhub.dev",
+		"email":    "carla@cooktube.dev",
 		"password": "password123",
 	})
 	if regRes.Code != http.StatusCreated {
@@ -270,7 +270,7 @@ func TestListVideosExcludeInRecipes(t *testing.T) {
 	token := decodeBody[service.AuthResponse](t, regRes).Tokens.AccessToken
 
 	addPLRes := app.doJSON(t, http.MethodPost, "/api/v1/playlists", token, map[string]any{
-		"url": "PLcookhubdemo01",
+		"url": "PLcooktubedemo01",
 	})
 	if addPLRes.Code != http.StatusCreated {
 		t.Fatalf("expected 201 on add playlist, got %d: %s", addPLRes.Code, addPLRes.Body.String())
@@ -336,7 +336,7 @@ func TestListRecipesFilterByIngredient(t *testing.T) {
 
 	regRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
 		"name":     "Diego",
-		"email":    "diego@cookhub.dev",
+		"email":    "diego@cooktube.dev",
 		"password": "password123",
 	})
 	if regRes.Code != http.StatusCreated {
@@ -403,7 +403,7 @@ func TestListRecipesFilterByPartialTag(t *testing.T) {
 
 	regRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
 		"name":     "Elena",
-		"email":    "elena@cookhub.dev",
+		"email":    "elena@cooktube.dev",
 		"password": "password123",
 	})
 	if regRes.Code != http.StatusCreated {
@@ -475,7 +475,7 @@ func TestUploadAndServeRecipeCoverImage(t *testing.T) {
 
 	regRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
 		"name":     "Fernanda",
-		"email":    "fernanda@cookhub.dev",
+		"email":    "fernanda@cooktube.dev",
 		"password": "password123",
 	})
 	if regRes.Code != http.StatusCreated {

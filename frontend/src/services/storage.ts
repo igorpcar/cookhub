@@ -1,8 +1,8 @@
 import type { AuthResponse, User } from '../types/auth';
 
-const ACCESS_TOKEN_KEY = 'cookhub.access_token';
-const REFRESH_TOKEN_KEY = 'cookhub.refresh_token';
-const USER_KEY = 'cookhub.user';
+const ACCESS_TOKEN_KEY = 'cooktube.access_token';
+const REFRESH_TOKEN_KEY = 'cooktube.refresh_token';
+const USER_KEY = 'cooktube.user';
 
 export const authStorage = {
   getAccessToken(): string | null {

@@ -11,8 +11,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/port"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/port"
 	"github.com/google/uuid"
 )
 

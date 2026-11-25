@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/service"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/service"
 )
 
 type UploadHandler struct {

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cookhub/api/internal/port"
-	"github.com/cookhub/api/internal/service"
+	"github.com/cooktube/api/internal/port"
+	"github.com/cooktube/api/internal/service"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
