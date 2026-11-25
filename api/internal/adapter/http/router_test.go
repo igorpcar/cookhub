@@ -3,14 +3,20 @@ package httpapi_test
 import (
 	"bytes"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	authadapter "github.com/cookhub/api/internal/adapter/auth"
 	httpapi "github.com/cookhub/api/internal/adapter/http"
 	"github.com/cookhub/api/internal/adapter/memory"
+	storageadapter "github.com/cookhub/api/internal/adapter/storage"
 	ytadapter "github.com/cookhub/api/internal/adapter/youtube"
 	"github.com/cookhub/api/internal/domain"
 	"github.com/cookhub/api/internal/port"
@@ -433,5 +439,135 @@ func TestListRecipesFilterByPartialTag(t *testing.T) {
 	hashPage := decodeBody[domain.PageResult[domain.Recipe]](t, hashRes)
 	if hashPage.TotalItems != 1 || hashPage.Items[0].Title != "Sanduíche Natural" {
 		t.Fatalf("expected Sanduíche Natural for tag=#LAN, got %+v", hashPage.Items)
+	}
+}
+
+func TestUploadAndServeRecipeCoverImage(t *testing.T) {
+	store := memory.NewStore()
+	ytMock := ytadapter.NewMockClient()
+	hasher := authadapter.NewBcryptHasher(bcrypt.MinCost)
+	tokens := authadapter.NewJWTManager("integration-test-secret-32-bytes!!", 15*time.Minute, 24*time.Hour)
+
+	mediaDir := t.TempDir()
+	mediaStorage, err := storageadapter.NewLocalMediaStorage(mediaDir, "/uploads")
+	if err != nil {
+		t.Fatalf("init local media storage: %v", err)
+	}
+	mediaSvc := service.NewMediaService(mediaStorage, 5<<20, mediaStorage.PublicPrefix())
+
+	authSvc := service.NewAuthService(store.UserRepo(), hasher, tokens)
+	playlistSvc := service.NewPlaylistService(store.PlaylistRepo(), store.VideoRepo(), ytMock)
+	recipeSvc := service.NewRecipeService(store.RecipeRepo(), store.VideoRepo()).WithMediaService(mediaSvc)
+
+	app := &testApp{
+		handler: httpapi.NewRouter(httpapi.RouterDeps{
+			TokenManager:      tokens,
+			AuthService:       authSvc,
+			PlaylistService:   playlistSvc,
+			RecipeService:     recipeSvc,
+			MediaService:      mediaSvc,
+			MediaHandler:      mediaStorage.Handler(),
+			MediaPublicPrefix: mediaStorage.PublicPrefix(),
+			CORSOrigins:       []string{"*"},
+		}),
+		ytMock: ytMock,
+	}
+
+	regRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
+		"name":     "Fernanda",
+		"email":    "fernanda@cookhub.dev",
+		"password": "password123",
+	})
+	if regRes.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on register, got %d", regRes.Code)
+	}
+	token := decodeBody[service.AuthResponse](t, regRes).Tokens.AccessToken
+
+	doMultipart := func(authToken, filename string, data []byte) *httptest.ResponseRecorder {
+		var body bytes.Buffer
+		mw := multipart.NewWriter(&body)
+		part, err := mw.CreateFormFile("file", filename)
+		if err != nil {
+			t.Fatalf("create form file: %v", err)
+		}
+		if _, err := part.Write(data); err != nil {
+			t.Fatalf("write form file: %v", err)
+		}
+		if err := mw.Close(); err != nil {
+			t.Fatalf("close multipart writer: %v", err)
+		}
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/uploads/recipe-image", &body)
+		req.Header.Set("Content-Type", mw.FormDataContentType())
+		if authToken != "" {
+			req.Header.Set("Authorization", "Bearer "+authToken)
+		}
+		rec := httptest.NewRecorder()
+		app.handler.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// Unauthenticated upload returns 401.
+	if unauth := doMultipart("", "cover.png", []byte("not-a-png")); unauth.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for unauthenticated upload, got %d", unauth.Code)
+	}
+
+	// Unsupported file type (SVG/text) returns 422.
+	badRes := doMultipart(token, "evil.svg", []byte("<svg xmlns='http://www.w3.org/2000/svg'></svg>"))
+	if badRes.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422 for SVG upload, got %d: %s", badRes.Code, badRes.Body.String())
+	}
+
+	// Valid 2x2 PNG upload returns 201 and is served back at image_url.
+	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	img.Set(0, 0, color.RGBA{R: 194, G: 87, B: 43, A: 255})
+	var pngBuf bytes.Buffer
+	if err := png.Encode(&pngBuf, img); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+
+	upRes := doMultipart(token, "minha-receita.png", pngBuf.Bytes())
+	if upRes.Code != http.StatusCreated {
+		t.Fatalf("expected 201 for valid PNG upload, got %d: %s", upRes.Code, upRes.Body.String())
+	}
+	uploaded := decodeBody[service.UploadedMedia](t, upRes)
+	if !strings.HasPrefix(uploaded.ImageURL, "/uploads/recipes/") || !strings.HasSuffix(uploaded.ImageURL, ".png") {
+		t.Fatalf("unexpected image_url: %q", uploaded.ImageURL)
+	}
+	if uploaded.ContentType != "image/png" || uploaded.Size == 0 {
+		t.Fatalf("unexpected upload metadata: %+v", uploaded)
+	}
+
+	// Static GET serves the file with nosniff header.
+	getReq := httptest.NewRequest(http.MethodGet, uploaded.ImageURL, nil)
+	getRec := httptest.NewRecorder()
+	app.handler.ServeHTTP(getRec, getReq)
+	if getRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 serving uploaded image, got %d", getRec.Code)
+	}
+	if getRec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("expected nosniff header, got %q", getRec.Header().Get("X-Content-Type-Options"))
+	}
+
+	// Link uploaded cover image to a recipe and verify deleting the recipe cleans up the file.
+	createRecRes := app.doJSON(t, http.MethodPost, "/api/v1/recipes", token, map[string]any{
+		"title":     "Bolo com Foto Própria",
+		"image_url": uploaded.ImageURL,
+	})
+	if createRecRes.Code != http.StatusCreated {
+		t.Fatalf("expected 201 creating recipe, got %d: %s", createRecRes.Code, createRecRes.Body.String())
+	}
+	createdRec := decodeBody[domain.Recipe](t, createRecRes)
+
+	delRes := app.doJSON(t, http.MethodDelete, "/api/v1/recipes/"+createdRec.ID.String(), token, nil)
+	if delRes.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 deleting recipe, got %d", delRes.Code)
+	}
+
+	afterDelReq := httptest.NewRequest(http.MethodGet, uploaded.ImageURL, nil)
+	afterDelRec := httptest.NewRecorder()
+	app.handler.ServeHTTP(afterDelRec, afterDelReq)
+	if afterDelRec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 after recipe deletion removed cover image, got %d", afterDelRec.Code)
 	}
 }

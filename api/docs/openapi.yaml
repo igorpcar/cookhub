@@ -322,6 +322,27 @@ paths:
         '200':
           description: Paginated list of videos
 
+  /uploads/recipe-image:
+    post:
+      summary: Upload a recipe cover image (JPEG, PNG, WebP)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Uploaded image metadata and public URL
+        '422':
+          description: Invalid format, empty file, or file too large
+
   /recipes:
     post:
       summary: Create a recipe

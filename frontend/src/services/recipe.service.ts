@@ -1,8 +1,17 @@
 import type { PageResult } from '../types/pagination';
-import type { ListRecipesParams, Recipe, SaveRecipePayload } from '../types/recipe';
+import type { ListRecipesParams, Recipe, SaveRecipePayload, UploadedImage } from '../types/recipe';
 import { apiRequest } from './api';
 
 export const recipeService = {
+  async uploadCoverImage(file: File): Promise<UploadedImage> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiRequest<UploadedImage>('/api/v1/uploads/recipe-image', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
   async create(payload: SaveRecipePayload): Promise<Recipe> {
     return apiRequest<Recipe>('/api/v1/recipes', {
       method: 'POST',

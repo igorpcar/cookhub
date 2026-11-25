@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/cookhub/api/internal/port"
@@ -15,13 +16,16 @@ import (
 
 // RouterDeps groups all dependencies required to assemble the HTTP API router.
 type RouterDeps struct {
-	Logger          *slog.Logger
-	TokenManager    port.TokenManager
-	AuthService     *service.AuthService
-	PlaylistService *service.PlaylistService
-	RecipeService   *service.RecipeService
-	CORSOrigins     []string
-	HealthCheck     func(ctx context.Context) error
+	Logger            *slog.Logger
+	TokenManager      port.TokenManager
+	AuthService       *service.AuthService
+	PlaylistService   *service.PlaylistService
+	RecipeService     *service.RecipeService
+	MediaService      *service.MediaService
+	MediaHandler      http.Handler
+	MediaPublicPrefix string
+	CORSOrigins       []string
+	HealthCheck       func(ctx context.Context) error
 }
 
 // NewRouter constructs the chi HTTP router with middlewares and versioned `/api/v1` endpoints.
@@ -48,6 +52,7 @@ func NewRouter(deps RouterDeps) http.Handler {
 	playlistH := NewPlaylistHandler(deps.PlaylistService, deps.Logger)
 	videoH := NewVideoHandler(deps.PlaylistService, deps.Logger)
 	recipeH := NewRecipeHandler(deps.RecipeService, deps.Logger)
+	uploadH := NewUploadHandler(deps.MediaService, deps.Logger)
 
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		if deps.HealthCheck != nil {
@@ -65,6 +70,14 @@ func NewRouter(deps RouterDeps) http.Handler {
 	r.Get("/", servePlayground)
 	r.Get("/docs", servePlayground)
 	r.Get("/openapi.yaml", serveOpenAPI)
+
+	if deps.MediaHandler != nil {
+		prefix := strings.TrimRight(strings.TrimSpace(deps.MediaPublicPrefix), "/")
+		if prefix == "" || !strings.HasPrefix(prefix, "/") {
+			prefix = "/uploads"
+		}
+		r.Handle(prefix+"/*", http.StripPrefix(prefix, deps.MediaHandler))
+	}
 
 	r.Route("/api/v1", func(r chi.Router) {
 		// Public auth endpoints
@@ -90,6 +103,8 @@ func NewRouter(deps RouterDeps) http.Handler {
 			})
 
 			r.Get("/videos", videoH.List)
+
+			r.Post("/uploads/recipe-image", uploadH.UploadRecipeImage)
 
 			r.Route("/recipes", func(r chi.Router) {
 				r.Post("/", recipeH.Create)
