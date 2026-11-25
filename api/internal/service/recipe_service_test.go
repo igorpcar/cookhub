@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/cookhub/api/internal/adapter/memory"
-	ytadapter "github.com/cookhub/api/internal/adapter/youtube"
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/service"
+	"github.com/cooktube/api/internal/adapter/memory"
+	ytadapter "github.com/cooktube/api/internal/adapter/youtube"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/service"
 	"github.com/google/uuid"
 )
 
@@ -25,7 +25,7 @@ func TestRecipeCRUDAndVideoOwnership(t *testing.T) {
 
 	// Seed userA with videos from the demo playlist.
 	_, err := playlistSvc.AddPlaylist(ctx, userA, service.AddPlaylistInput{
-		URL: "PLcookhubdemo01",
+		URL: "PLcooktubedemo01",
 	})
 	if err != nil {
 		t.Fatalf("seed playlist failed: %v", err)

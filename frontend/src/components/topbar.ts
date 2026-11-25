@@ -30,7 +30,7 @@ export function createTopbar(options: TopbarOptions): TopbarInstance {
   const brand = document.createElement('a');
   brand.href = '/';
   brand.className = 'topbar__brand';
-  brand.textContent = 'CookHub';
+  brand.textContent = 'CookTube';
 
   const nav = document.createElement('nav');
   nav.className = 'topbar__nav';

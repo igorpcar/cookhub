@@ -11,14 +11,14 @@ export const mountRegisterPage: PageMount = (container, ctx) => {
     return;
   }
 
-  document.title = 'Criar conta — CookHub';
+  document.title = 'Criar conta — CookTube';
 
   container.innerHTML = `
     <main class="page-center">
       <section class="card register-card stack" aria-labelledby="register-title">
         <header class="register-header">
           <h1 id="register-title" class="register-header__title">Criar conta</h1>
-          <p class="text-muted">Preencha seus dados para começar no CookHub.</p>
+          <p class="text-muted">Preencha seus dados para começar no CookTube.</p>
         </header>
 
         <div id="register-alert" class="alert" role="alert" hidden></div>

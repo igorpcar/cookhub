@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cookhub/api/internal/domain"
+	"github.com/cooktube/api/internal/domain"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -28,7 +28,7 @@ func TestJWTManager(t *testing.T) {
 	mgr := NewJWTManager("test-secret-32-bytes-minimum-key!", time.Minute, time.Hour)
 	userID := uuid.New()
 
-	pair, err := mgr.GeneratePair(userID, "chef@cookhub.dev")
+	pair, err := mgr.GeneratePair(userID, "chef@cooktube.dev")
 	if err != nil {
 		t.Fatalf("GeneratePair failed: %v", err)
 	}
@@ -37,7 +37,7 @@ func TestJWTManager(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseAccessToken failed: %v", err)
 	}
-	if claims.UserID != userID || claims.Email != "chef@cookhub.dev" {
+	if claims.UserID != userID || claims.Email != "chef@cooktube.dev" {
 		t.Errorf("unexpected claims: %+v", claims)
 	}
 
@@ -57,7 +57,7 @@ func TestJWTManager(t *testing.T) {
 
 	// Expired token fails validation.
 	expiredMgr := NewJWTManager("test-secret-32-bytes-minimum-key!", -time.Second, time.Hour)
-	expPair, err := expiredMgr.GeneratePair(userID, "chef@cookhub.dev")
+	expPair, err := expiredMgr.GeneratePair(userID, "chef@cooktube.dev")
 	if err != nil {
 		t.Fatalf("GeneratePair expired failed: %v", err)
 	}

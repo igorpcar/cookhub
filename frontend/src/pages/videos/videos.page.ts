@@ -104,7 +104,7 @@ export const mountVideosPage: PageMount = (container, ctx) => {
     return;
   }
 
-  document.title = 'Vídeos — CookHub';
+  document.title = 'Vídeos — CookTube';
 
   const topbar = createTopbar({
     activePath: '/videos',

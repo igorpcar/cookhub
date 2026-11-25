@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/cookhub/api/internal/domain"
+	"github.com/cooktube/api/internal/domain"
 )
 
 func TestClientFetchPlaylistPaginationAndFiltering(t *testing.T) {

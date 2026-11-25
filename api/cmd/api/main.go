@@ -11,20 +11,20 @@ import (
 	"syscall"
 	"time"
 
-	authadapter "github.com/cookhub/api/internal/adapter/auth"
-	httpapi "github.com/cookhub/api/internal/adapter/http"
-	"github.com/cookhub/api/internal/adapter/memory"
-	"github.com/cookhub/api/internal/adapter/postgres"
-	storageadapter "github.com/cookhub/api/internal/adapter/storage"
-	ytadapter "github.com/cookhub/api/internal/adapter/youtube"
-	"github.com/cookhub/api/internal/config"
-	"github.com/cookhub/api/internal/port"
-	"github.com/cookhub/api/internal/service"
+	authadapter "github.com/cooktube/api/internal/adapter/auth"
+	httpapi "github.com/cooktube/api/internal/adapter/http"
+	"github.com/cooktube/api/internal/adapter/memory"
+	"github.com/cooktube/api/internal/adapter/postgres"
+	storageadapter "github.com/cooktube/api/internal/adapter/storage"
+	ytadapter "github.com/cooktube/api/internal/adapter/youtube"
+	"github.com/cooktube/api/internal/config"
+	"github.com/cooktube/api/internal/port"
+	"github.com/cooktube/api/internal/service"
 )
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintf(os.Stderr, "cookhub api fatal error: %v\n", err)
+		fmt.Fprintf(os.Stderr, "cooktube api fatal error: %v\n", err)
 		os.Exit(1)
 	}
 }
@@ -129,7 +129,7 @@ func run() error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		logger.Info("cookhub api listening", slog.String("addr", srv.Addr), slog.String("env", cfg.AppEnv))
+		logger.Info("cooktube api listening", slog.String("addr", srv.Addr), slog.String("env", cfg.AppEnv))
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}
@@ -139,7 +139,7 @@ func run() error {
 	case err := <-errCh:
 		return err
 	case <-ctx.Done():
-		logger.Info("shutting down cookhub api gracefully")
+		logger.Info("shutting down cooktube api gracefully")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		return srv.Shutdown(shutdownCtx)

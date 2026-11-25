@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	authadapter "github.com/cookhub/api/internal/adapter/auth"
-	"github.com/cookhub/api/internal/adapter/memory"
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/service"
+	authadapter "github.com/cooktube/api/internal/adapter/auth"
+	"github.com/cooktube/api/internal/adapter/memory"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/service"
 	"golang.org/x/crypto/bcrypt"
 )
 

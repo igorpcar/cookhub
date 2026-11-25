@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/service"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/service"
 )
 
 type RecipeHandler struct {

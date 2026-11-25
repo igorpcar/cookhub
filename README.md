@@ -1,13 +1,13 @@
-# CookHub API
+# CookTube API
 
-REST API written in Go for **CookHub**, an application for organizing cooking recipes sourced from public YouTube playlists.
+REST API written in Go for **CookTube**, an application for organizing cooking recipes sourced from public YouTube playlists.
 
 ## Architecture
 
 The project follows **Hexagonal Architecture (Ports & Adapters)** designed for scalability, clear separation of concerns, and high testability:
 
 ```text
-cookhub/
+cooktube/
 ├── api/                          # Go REST API (Hexagonal Architecture)
 │   ├── cmd/api/                  # Composition root, dependency wiring, and graceful shutdown
 │   ├── docs/                     # Embedded OpenAPI 3.0 specification
@@ -90,14 +90,14 @@ make test-cover
 # 1. Register a user
 TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"name":"Chef","email":"chef@cookhub.dev","password":"password123"}' \
+  -d '{"name":"Chef","email":"chef@cooktube.dev","password":"password123"}' \
   | jq -r '.tokens.access_token')
 
 # 2. Add and sync a public YouTube playlist
 PLAYLIST_ID=$(curl -s -X POST http://localhost:8080/api/v1/playlists \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"url":"https://www.youtube.com/playlist?list=PLcookhubdemo01"}' \
+  -d '{"url":"https://www.youtube.com/playlist?list=PLcooktubedemo01"}' \
   | jq -r '.playlist.id')
 
 # 3. List paginated videos

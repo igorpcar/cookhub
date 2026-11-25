@@ -1,4 +1,4 @@
-module github.com/cookhub/api
+module github.com/cooktube/api
 
 go 1.26.0
 

@@ -7,11 +7,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cookhub/api/internal/domain"
+	"github.com/cooktube/api/internal/domain"
 	"github.com/google/uuid"
 )
 
-// Store is a thread-safe in-memory implementation of all CookHub repositories.
+// Store is a thread-safe in-memory implementation of all CookTube repositories.
 // It is used for fast unit/HTTP integration tests and zero-dependency local runs.
 type Store struct {
 	mu           sync.RWMutex

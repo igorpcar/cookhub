@@ -16,23 +16,23 @@ func TestExtractPlaylistID(t *testing.T) {
 		},
 		{
 			name:   "watch url with list parameter",
-			input:  "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLcookhubdemo01&index=2",
-			wantID: "PLcookhubdemo01",
+			input:  "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLcooktubedemo01&index=2",
+			wantID: "PLcooktubedemo01",
 		},
 		{
 			name:   "mobile youtube url without scheme",
-			input:  "m.youtube.com/playlist?list=PLcookhubdemo01",
-			wantID: "PLcookhubdemo01",
+			input:  "m.youtube.com/playlist?list=PLcooktubedemo01",
+			wantID: "PLcooktubedemo01",
 		},
 		{
 			name:   "youtu.be url with list parameter",
-			input:  "https://youtu.be/dQw4w9WgXcQ?list=PLcookhubdemo01",
-			wantID: "PLcookhubdemo01",
+			input:  "https://youtu.be/dQw4w9WgXcQ?list=PLcooktubedemo01",
+			wantID: "PLcooktubedemo01",
 		},
 		{
 			name:   "raw playlist id",
-			input:  "PLcookhubdemo01",
-			wantID: "PLcookhubdemo01",
+			input:  "PLcooktubedemo01",
+			wantID: "PLcooktubedemo01",
 		},
 		{
 			name:    "empty string",
@@ -41,7 +41,7 @@ func TestExtractPlaylistID(t *testing.T) {
 		},
 		{
 			name:    "non-youtube host",
-			input:   "https://vimeo.com/playlist?list=PLcookhubdemo01",
+			input:   "https://vimeo.com/playlist?list=PLcooktubedemo01",
 			wantErr: true,
 		},
 		{

@@ -7,7 +7,7 @@ run-memory:
 	cd api && STORAGE_DRIVER=memory YOUTUBE_USE_MOCK=true go run ./cmd/api
 
 build:
-	cd api && go build -o bin/cookhub-api ./cmd/api
+	cd api && go build -o bin/cooktube-api ./cmd/api
 
 test:
 	cd api && go test -race -v ./...

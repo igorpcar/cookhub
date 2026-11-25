@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/cookhub/api/internal/domain"
+	"github.com/cooktube/api/internal/domain"
 )
 
 var validPlaylistIDRegex = regexp.MustCompile(`^[A-Za-z0-9_-]{10,64}$`)

@@ -1,4 +1,4 @@
--- Initial schema for CookHub API
+-- Initial schema for CookTube API
 
 CREATE TABLE IF NOT EXISTS users (
     id            UUID PRIMARY KEY,

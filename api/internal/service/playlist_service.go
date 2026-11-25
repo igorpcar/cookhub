@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	ytadapter "github.com/cookhub/api/internal/adapter/youtube"
-	"github.com/cookhub/api/internal/domain"
-	"github.com/cookhub/api/internal/port"
+	ytadapter "github.com/cooktube/api/internal/adapter/youtube"
+	"github.com/cooktube/api/internal/domain"
+	"github.com/cooktube/api/internal/port"
 	"github.com/google/uuid"
 )
 

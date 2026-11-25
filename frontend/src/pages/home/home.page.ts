@@ -102,7 +102,7 @@ export const mountHomePage: PageMount = (container, ctx) => {
     return;
   }
 
-  document.title = 'Minhas Receitas — CookHub';
+  document.title = 'Minhas Receitas — CookTube';
 
   const topbar = createTopbar({
     activePath: '/',
