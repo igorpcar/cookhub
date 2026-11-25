@@ -103,8 +103,81 @@
     color: var(--color-text-secondary);
     white-space: pre-line;
     word-break: break-word;
-    max-height: 180px;
+    max-height: 160px;
     overflow-y: auto;
+  }
+
+  /* Painel inline para adicionar o vídeo a uma receita existente ou nova */
+  .video-player-modal__assign {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-bg);
+  }
+
+  .video-player-modal__assign-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .video-player-modal__assign-title {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+  }
+
+  .video-player-modal__assign-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .video-player-modal__assign-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-height: 196px;
+    overflow-y: auto;
+  }
+
+  .video-player-modal__recipe-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+  }
+
+  .video-player-modal__recipe-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .video-player-modal__recipe-title {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .video-player-modal__assign-btn--active {
+    background-color: var(--color-accent-soft);
+    border-color: var(--color-accent-border);
+    color: var(--color-accent);
   }
 
   .video-player-modal__footer {
@@ -128,6 +201,7 @@
 
     .video-player-modal__header,
     .video-player-modal__description,
+    .video-player-modal__assign,
     .video-player-modal__footer {
       padding-inline: var(--space-4);
     }

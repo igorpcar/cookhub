@@ -196,7 +196,12 @@ export const mountVideosPage: PageMount = (container, ctx) => {
   let searchDebounceTimer: number | null = null;
   let currentVideos: Video[] = [];
   const playlistsById = new Map<string, Playlist>();
-  const videoPlayerModal = createVideoPlayerModal();
+  const videoPlayerModal = createVideoPlayerModal({
+    navigate: ctx.navigate,
+    onVideoLinked: () => {
+      void loadVideos(currentPage);
+    },
+  });
 
   const setAlert = (message: string | null): void => {
     if (!message) {

@@ -2,6 +2,7 @@ import './recipe-create.css';
 
 import { createTopbar } from '../../components/topbar';
 import {
+  consumeQueuedVideoForNewRecipe,
   createVideoPlayerModal,
   getYouTubeVideoUrl,
   isPlainLeftClick,
@@ -649,7 +650,14 @@ function mountRecipeFormPage(
   const initialRecipeVideoIds = new Set<string>();
   const selectedVideos = new Map<string, Video>();
   const ingredientRows: IngredientRowRefs[] = [];
-  const videoPlayerModal = createVideoPlayerModal();
+  const videoPlayerModal = createVideoPlayerModal({
+    navigate: (path) => {
+      if (modal.open) {
+        modal.close();
+      }
+      guardedNavigate(path);
+    },
+  });
 
   const getCurrentIngredientsSnapshot = (): IngredientSnapshot[] => {
     const list: IngredientSnapshot[] = [];
@@ -1528,8 +1536,13 @@ function mountRecipeFormPage(
   if (editRecipeId) {
     void loadExistingRecipe(editRecipeId);
   } else {
+    const queuedVideo = consumeQueuedVideoForNewRecipe();
+    if (queuedVideo) {
+      selectedVideos.set(queuedVideo.id, queuedVideo);
+    }
     addIngredientRow(false);
     renderSelectedVideos();
+    updateDirtyState();
   }
 
   return () => {
