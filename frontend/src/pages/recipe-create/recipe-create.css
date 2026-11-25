@@ -480,9 +480,15 @@
     background-color: var(--color-accent-soft);
   }
 
+  .cover-upload--dragover {
+    border-style: dashed;
+    border-color: var(--color-accent);
+    background-color: var(--color-accent-soft);
+  }
+
   .cover-upload__preview {
     position: relative;
-    width: 320px;
+    width: 360px;
     aspect-ratio: 16 / 9;
     border-radius: var(--radius-sm);
     overflow: hidden;

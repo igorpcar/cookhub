@@ -279,7 +279,7 @@ function mountRecipeFormPage(
 
       <div class="field">
         <span class="field__label">Foto de capa (opcional)</span>
-        <div class="cover-upload">
+        <div id="cover-upload-zone" class="cover-upload">
           <div id="cover-upload-preview" class="cover-upload__preview">
             <span class="cover-upload__placeholder">Sem foto de capa</span>
           </div>
@@ -294,11 +294,14 @@ function mountRecipeFormPage(
               <button id="recipe-image-upload-btn" type="button" class="btn btn--primary">
                 Enviar foto
               </button>
+              <button id="recipe-image-paste-btn" type="button" class="btn btn--secondary">
+                Colar imagem
+              </button>
               <button id="recipe-image-remove-btn" type="button" class="btn btn--danger" hidden>
                 Remover foto
               </button>
             </div>
-            <span class="text-muted">JPEG, PNG ou WebP até 5 MB. Se nenhuma foto for enviada, usa a miniatura do 1º vídeo selecionado.</span>
+            <span class="text-muted">JPEG, PNG ou WebP até 5 MB. Envie do computador, arraste para cá ou cole com Ctrl+V. Se nenhuma foto for enviada, usa a miniatura do 1º vídeo selecionado.</span>
             <span id="recipe-image-error" class="field__error cover-upload__error" aria-live="polite"></span>
           </div>
         </div>
@@ -569,9 +572,11 @@ function mountRecipeFormPage(
   const servingsError = main.querySelector<HTMLSpanElement>('#recipe-servings-error');
   const difficultySelect = main.querySelector<HTMLSelectElement>('#recipe-difficulty');
   const tagsInput = main.querySelector<HTMLInputElement>('#recipe-tags');
+  const coverUploadZone = main.querySelector<HTMLDivElement>('#cover-upload-zone');
   const coverPreviewEl = main.querySelector<HTMLDivElement>('#cover-upload-preview');
   const imageFileInput = main.querySelector<HTMLInputElement>('#recipe-image-file');
   const imageUploadBtn = main.querySelector<HTMLButtonElement>('#recipe-image-upload-btn');
+  const imagePasteBtn = main.querySelector<HTMLButtonElement>('#recipe-image-paste-btn');
   const imageRemoveBtn = main.querySelector<HTMLButtonElement>('#recipe-image-remove-btn');
   const imageError = main.querySelector<HTMLSpanElement>('#recipe-image-error');
   const addIngredientBtn = main.querySelector<HTMLButtonElement>('#add-ingredient-btn');
@@ -622,9 +627,11 @@ function mountRecipeFormPage(
     !servingsError ||
     !difficultySelect ||
     !tagsInput ||
+    !coverUploadZone ||
     !coverPreviewEl ||
     !imageFileInput ||
     !imageUploadBtn ||
+    !imagePasteBtn ||
     !imageRemoveBtn ||
     !imageError ||
     !addIngredientBtn ||
@@ -1247,10 +1254,8 @@ function mountRecipeFormPage(
     updateDirtyState();
   };
 
-  const handleImageFileChange = async (): Promise<void> => {
-    const file = imageFileInput.files?.[0];
-    imageFileInput.value = '';
-    if (!file) return;
+  const uploadCoverFile = async (file: File): Promise<void> => {
+    if (isUploadingCover) return;
 
     imageError.textContent = '';
     if (!ALLOWED_COVER_IMAGE_TYPES.has(file.type)) {
@@ -1265,6 +1270,7 @@ function mountRecipeFormPage(
     isUploadingCover = true;
     imageUploadBtn.disabled = true;
     imageUploadBtn.textContent = 'Enviando...';
+    imagePasteBtn.disabled = true;
     imageRemoveBtn.disabled = true;
     submitBtn.disabled = true;
 
@@ -1287,11 +1293,95 @@ function mountRecipeFormPage(
       isUploadingCover = false;
       if (!isUnmounted) {
         imageUploadBtn.disabled = false;
+        imagePasteBtn.disabled = false;
         imageRemoveBtn.disabled = false;
         submitBtn.disabled = false;
         renderCoverPreview();
       }
     }
+  };
+
+  const handleImageFileChange = (): void => {
+    const file = imageFileInput.files?.[0];
+    imageFileInput.value = '';
+    if (!file) return;
+    void uploadCoverFile(file);
+  };
+
+  const handleImagePasteClick = async (): Promise<void> => {
+    imageError.textContent = '';
+    if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+      imageError.textContent =
+        'Seu navegador não permite leitura direta pelo botão. Use Ctrl+V para colar a imagem.';
+      return;
+    }
+
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imageType =
+          item.types.find((t) => ALLOWED_COVER_IMAGE_TYPES.has(t)) ??
+          item.types.find((t) => t.startsWith('image/'));
+        if (!imageType) continue;
+
+        const blob = await item.getType(imageType);
+        const ext = imageType.split('/')[1] || 'png';
+        const file = new File([blob], `capa.${ext}`, { type: imageType });
+        await uploadCoverFile(file);
+        return;
+      }
+      imageError.textContent = 'Nenhuma imagem encontrada na área de transferência.';
+    } catch {
+      imageError.textContent =
+        'Não foi possível acessar a área de transferência. Use Ctrl+V para colar a imagem.';
+    }
+  };
+
+  const handleWindowPaste = (event: ClipboardEvent): void => {
+    if (recipeForm.hidden || modal.open || discardModal.open) return;
+
+    const clipboard = event.clipboardData;
+    if (!clipboard) return;
+
+    let imageFile: File | null = null;
+    for (const item of Array.from(clipboard.items)) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        imageFile = item.getAsFile();
+        if (imageFile) break;
+      }
+    }
+    if (!imageFile && clipboard.files.length > 0) {
+      const candidate = clipboard.files[0];
+      if (candidate.type.startsWith('image/')) {
+        imageFile = candidate;
+      }
+    }
+
+    if (!imageFile) return;
+
+    event.preventDefault();
+    void uploadCoverFile(imageFile);
+  };
+
+  const handleCoverDragOver = (event: DragEvent): void => {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    coverUploadZone.classList.add('cover-upload--dragover');
+  };
+
+  const handleCoverDragLeave = (event: DragEvent): void => {
+    if (!coverUploadZone.contains(event.relatedTarget as Node | null)) {
+      coverUploadZone.classList.remove('cover-upload--dragover');
+    }
+  };
+
+  const handleCoverDrop = (event: DragEvent): void => {
+    event.preventDefault();
+    coverUploadZone.classList.remove('cover-upload--dragover');
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    void uploadCoverFile(file);
   };
 
   const handleAddIngredientClick = (): void => {
@@ -1528,8 +1618,13 @@ function mountRecipeFormPage(
   prevPageBtn.addEventListener('click', handlePrevPage);
   nextPageBtn.addEventListener('click', handleNextPage);
   imageUploadBtn.addEventListener('click', handleImageUploadClick);
+  imagePasteBtn.addEventListener('click', handleImagePasteClick);
   imageRemoveBtn.addEventListener('click', handleImageRemoveClick);
   imageFileInput.addEventListener('change', handleImageFileChange);
+  coverUploadZone.addEventListener('dragover', handleCoverDragOver);
+  coverUploadZone.addEventListener('dragleave', handleCoverDragLeave);
+  coverUploadZone.addEventListener('drop', handleCoverDrop);
+  window.addEventListener('paste', handleWindowPaste);
   addIngredientBtn.addEventListener('click', handleAddIngredientClick);
   recipeForm.addEventListener('submit', handleFormSubmit);
 
@@ -1586,8 +1681,13 @@ function mountRecipeFormPage(
     prevPageBtn.removeEventListener('click', handlePrevPage);
     nextPageBtn.removeEventListener('click', handleNextPage);
     imageUploadBtn.removeEventListener('click', handleImageUploadClick);
+    imagePasteBtn.removeEventListener('click', handleImagePasteClick);
     imageRemoveBtn.removeEventListener('click', handleImageRemoveClick);
     imageFileInput.removeEventListener('change', handleImageFileChange);
+    coverUploadZone.removeEventListener('dragover', handleCoverDragOver);
+    coverUploadZone.removeEventListener('dragleave', handleCoverDragLeave);
+    coverUploadZone.removeEventListener('drop', handleCoverDrop);
+    window.removeEventListener('paste', handleWindowPaste);
     addIngredientBtn.removeEventListener('click', handleAddIngredientClick);
     recipeForm.removeEventListener('submit', handleFormSubmit);
   };
