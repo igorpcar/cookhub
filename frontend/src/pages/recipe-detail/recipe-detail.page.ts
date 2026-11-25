@@ -1,6 +1,11 @@
 import './recipe-detail.css';
 
 import { createTopbar } from '../../components/topbar';
+import {
+  createVideoPlayerModal,
+  getYouTubeVideoUrl,
+  isPlainLeftClick,
+} from '../../components/video-player-modal';
 import type { PageMount } from '../../router/router';
 import { ApiError } from '../../services/api';
 import { authService } from '../../services/auth.service';
@@ -36,17 +41,21 @@ function formatIngredient(ing: Ingredient): string {
   return ing.notes ? `${main} (${ing.notes})` : main;
 }
 
-function createVideoCard(video: Video): HTMLElement {
-  const ytUrl =
-    video.video_url ||
-    `https://www.youtube.com/watch?v=${encodeURIComponent(video.youtube_video_id)}`;
+function createVideoCard(video: Video, onOpen: (video: Video) => void): HTMLElement {
+  const ytUrl = getYouTubeVideoUrl(video);
 
   const card = document.createElement('a');
   card.className = 'recipe-video stack stack--sm';
   card.href = ytUrl;
   card.target = '_blank';
   card.rel = 'noopener noreferrer';
-  card.title = `Abrir "${video.title}" no YouTube`;
+  card.title = `Assistir "${video.title}"`;
+  card.addEventListener('click', (event) => {
+    if (isPlainLeftClick(event)) {
+      event.preventDefault();
+      onOpen(video);
+    }
+  });
 
   if (video.thumbnail_url) {
     const img = document.createElement('img');
@@ -79,7 +88,10 @@ function createVideoCard(video: Video): HTMLElement {
   return card;
 }
 
-function renderRecipeContent(recipe: Recipe): DocumentFragment {
+function renderRecipeContent(
+  recipe: Recipe,
+  onOpenVideo: (video: Video) => void,
+): DocumentFragment {
   const fragment = document.createDocumentFragment();
 
   // Cabeçalho
@@ -202,7 +214,7 @@ function renderRecipeContent(recipe: Recipe): DocumentFragment {
     const videosGrid = document.createElement('div');
     videosGrid.className = 'recipe-detail__videos';
     for (const video of recipe.videos) {
-      videosGrid.appendChild(createVideoCard(video));
+      videosGrid.appendChild(createVideoCard(video, onOpenVideo));
     }
     videosSection.appendChild(videosGrid);
   }
@@ -260,6 +272,7 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
   }
 
   let isUnmounted = false;
+  const videoPlayerModal = createVideoPlayerModal();
 
   const setAlert = (message: string | null): void => {
     if (!message) {
@@ -291,7 +304,9 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
       if (isUnmounted) return;
 
       document.title = `${recipe.title} — CookHub`;
-      contentEl.replaceChildren(renderRecipeContent(recipe));
+      contentEl.replaceChildren(
+        renderRecipeContent(recipe, (video) => videoPlayerModal.open(video)),
+      );
       editBtn.hidden = false;
       deleteBtn.hidden = false;
     } catch (err) {
@@ -366,6 +381,7 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
   return () => {
     isUnmounted = true;
     topbar.destroy();
+    videoPlayerModal.destroy();
     backBtn.removeEventListener('click', handleBack);
     editBtn.removeEventListener('click', handleEdit);
     deleteBtn.removeEventListener('click', handleDelete);

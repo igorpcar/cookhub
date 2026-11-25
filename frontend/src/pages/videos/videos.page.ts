@@ -1,6 +1,11 @@
 import './videos.css';
 
 import { createTopbar } from '../../components/topbar';
+import {
+  createVideoPlayerModal,
+  getYouTubeVideoUrl,
+  isPlainLeftClick,
+} from '../../components/video-player-modal';
 import type { PageMount } from '../../router/router';
 import { ApiError } from '../../services/api';
 import { authService } from '../../services/auth.service';
@@ -13,17 +18,25 @@ import type { Video } from '../../types/recipe';
 const VIDEOS_PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 
-function createVideoCard(video: Video, playlistTitle?: string): HTMLElement {
-  const ytUrl =
-    video.video_url ||
-    `https://www.youtube.com/watch?v=${encodeURIComponent(video.youtube_video_id)}`;
+function createVideoCard(
+  video: Video,
+  onOpen: (video: Video) => void,
+  playlistTitle?: string,
+): HTMLElement {
+  const ytUrl = getYouTubeVideoUrl(video);
 
   const card = document.createElement('a');
   card.className = 'card video-card';
   card.href = ytUrl;
   card.target = '_blank';
   card.rel = 'noopener noreferrer';
-  card.title = `Abrir "${video.title}" no YouTube`;
+  card.title = `Assistir "${video.title}"`;
+  card.addEventListener('click', (event) => {
+    if (isPlainLeftClick(event)) {
+      event.preventDefault();
+      onOpen(video);
+    }
+  });
 
   const media = document.createElement('div');
   media.className = 'video-card__media';
@@ -183,6 +196,7 @@ export const mountVideosPage: PageMount = (container, ctx) => {
   let searchDebounceTimer: number | null = null;
   let currentVideos: Video[] = [];
   const playlistsById = new Map<string, Playlist>();
+  const videoPlayerModal = createVideoPlayerModal();
 
   const setAlert = (message: string | null): void => {
     if (!message) {
@@ -234,7 +248,9 @@ export const mountVideosPage: PageMount = (container, ctx) => {
     const fragment = document.createDocumentFragment();
     for (const video of currentVideos) {
       const playlistTitle = playlistsById.get(video.playlist_id)?.title;
-      fragment.appendChild(createVideoCard(video, playlistTitle));
+      fragment.appendChild(
+        createVideoCard(video, (target) => videoPlayerModal.open(target), playlistTitle),
+      );
     }
     contentEl.className = 'videos-grid';
     contentEl.replaceChildren(fragment);
@@ -393,6 +409,7 @@ export const mountVideosPage: PageMount = (container, ctx) => {
       searchDebounceTimer = null;
     }
     topbar.destroy();
+    videoPlayerModal.destroy();
     filterForm.removeEventListener('submit', handleFilterSubmit);
     searchInput.removeEventListener('input', handleSearchInput);
     playlistSelect.removeEventListener('change', handleFilterChange);

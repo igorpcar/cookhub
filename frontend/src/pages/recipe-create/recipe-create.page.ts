@@ -1,6 +1,11 @@
 import './recipe-create.css';
 
 import { createTopbar } from '../../components/topbar';
+import {
+  createVideoPlayerModal,
+  getYouTubeVideoUrl,
+  isPlainLeftClick,
+} from '../../components/video-player-modal';
 import type { PageMount } from '../../router/router';
 import { ApiError } from '../../services/api';
 import { authService } from '../../services/auth.service';
@@ -129,6 +134,7 @@ function createIngredientRow(
 interface VideoCardHandlers {
   selectedOrder: number | null;
   otherRecipeCount: number;
+  onOpenVideo: (video: Video) => void;
   onToggleSelect: (video: Video) => void;
 }
 
@@ -143,10 +149,16 @@ function createVideoPickerCard(video: Video, handlers: VideoCardHandlers): HTMLE
 
   const link = document.createElement('a');
   link.className = 'video-picker-card__link';
-  link.href = video.video_url || `https://www.youtube.com/watch?v=${encodeURIComponent(video.youtube_video_id)}`;
+  link.href = getYouTubeVideoUrl(video);
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  link.title = `Abrir "${video.title}" no YouTube`;
+  link.title = `Assistir "${video.title}"`;
+  link.addEventListener('click', (event) => {
+    if (isPlainLeftClick(event)) {
+      event.preventDefault();
+      handlers.onOpenVideo(video);
+    }
+  });
 
   const media = document.createElement('div');
   media.className = 'video-picker-card__media';
@@ -637,6 +649,7 @@ function mountRecipeFormPage(
   const initialRecipeVideoIds = new Set<string>();
   const selectedVideos = new Map<string, Video>();
   const ingredientRows: IngredientRowRefs[] = [];
+  const videoPlayerModal = createVideoPlayerModal();
 
   const getCurrentIngredientsSnapshot = (): IngredientSnapshot[] => {
     const list: IngredientSnapshot[] = [];
@@ -882,12 +895,16 @@ function mountRecipeFormPage(
 
       const link = document.createElement('a');
       link.className = 'selected-video-chip__link';
-      link.href =
-        video.video_url ||
-        `https://www.youtube.com/watch?v=${encodeURIComponent(video.youtube_video_id)}`;
+      link.href = getYouTubeVideoUrl(video);
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.title = `Abrir "${video.title}" no YouTube`;
+      link.title = `Assistir "${video.title}"`;
+      link.addEventListener('click', (event) => {
+        if (isPlainLeftClick(event)) {
+          event.preventDefault();
+          videoPlayerModal.open(video);
+        }
+      });
 
       const orderBadge = document.createElement('span');
       orderBadge.className = 'selected-video-chip__order';
@@ -965,6 +982,7 @@ function mountRecipeFormPage(
         createVideoPickerCard(video, {
           selectedOrder: getSelectedOrder(video.id),
           otherRecipeCount: Math.max(0, totalRecipeCount - ownCount),
+          onOpenVideo: (target) => videoPlayerModal.open(target),
           onToggleSelect: toggleSelectVideo,
         }),
       );
@@ -1526,6 +1544,7 @@ function mountRecipeFormPage(
     if (discardModal.open) {
       discardModal.close();
     }
+    videoPlayerModal.destroy();
     topbar.destroy();
     backBtn.removeEventListener('click', handleBack);
     cancelBtn.removeEventListener('click', handleBack);
