@@ -17,24 +17,17 @@ const DIFFICULTY_LABELS: Record<string, string> = {
   hard: 'Difícil',
 };
 
-function formatMetaLines(recipe: Recipe): string[] {
-  const primary: string[] = [];
+function formatMeta(recipe: Recipe): string {
+  const parts: string[] = [];
   const totalMinutes = recipe.prep_time_minutes + recipe.cook_time_minutes;
-  if (totalMinutes > 0) primary.push(`${totalMinutes} min`);
-  if (recipe.servings > 0) primary.push(`${recipe.servings} porções`);
+  if (totalMinutes > 0) parts.push(`${totalMinutes} min`);
+  if (recipe.servings > 0) parts.push(`${recipe.servings} porções`);
   if (recipe.difficulty) {
-    primary.push(DIFFICULTY_LABELS[recipe.difficulty] ?? recipe.difficulty);
+    parts.push(DIFFICULTY_LABELS[recipe.difficulty] ?? recipe.difficulty);
   }
-
-  const secondary: string[] = [
-    `${recipe.ingredients.length} ingredientes`,
-    `${recipe.videos.length} vídeo(s)`,
-  ];
-
-  const lines: string[] = [];
-  if (primary.length > 0) lines.push(primary.join(' • '));
-  lines.push(secondary.join(' • '));
-  return lines;
+  parts.push(`${recipe.ingredients.length} ingredientes`);
+  parts.push(`${recipe.videos.length} vídeo(s)`);
+  return parts.join(' • ');
 }
 
 function createRecipeCard(
@@ -78,11 +71,7 @@ function createRecipeCard(
 
   const meta = document.createElement('p');
   meta.className = 'text-muted';
-  const metaLines = formatMetaLines(recipe);
-  metaLines.forEach((line, index) => {
-    if (index > 0) meta.appendChild(document.createElement('br'));
-    meta.appendChild(document.createTextNode(line));
-  });
+  meta.textContent = formatMeta(recipe);
   article.appendChild(meta);
 
   if (recipe.tags.length > 0) {
