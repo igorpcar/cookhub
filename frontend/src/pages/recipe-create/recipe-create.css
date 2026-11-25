@@ -460,6 +460,93 @@
     gap: var(--space-4);
   }
 
+  /* Campo de foto de capa com upload e pré-visualização */
+  .cover-upload {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    flex-wrap: wrap;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg);
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .field--modified .cover-upload {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent-soft);
+  }
+
+  .cover-upload__preview {
+    position: relative;
+    width: 320px;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .cover-upload__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cover-upload__placeholder {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    text-align: center;
+    padding: var(--space-2);
+  }
+
+  .cover-upload__badge {
+    position: absolute;
+    bottom: var(--space-1);
+    left: var(--space-1);
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: rgba(28, 25, 23, 0.78);
+    color: var(--color-primary-text);
+    font-size: 0.68rem;
+    font-weight: var(--weight-medium);
+  }
+
+  .cover-upload__controls {
+    flex: 1 1 240px;
+    min-width: 0;
+    gap: var(--space-3);
+  }
+
+  .cover-upload__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .cover-upload__error {
+    min-height: 0;
+  }
+
+  .cover-upload__error:empty {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .cover-upload__preview {
+      width: 100%;
+    }
+  }
+
   .recipe-form__ingredients-header {
     display: flex;
     align-items: center;

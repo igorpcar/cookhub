@@ -80,3 +80,10 @@ export interface ListVideosParams {
   includeRemoved?: boolean;
   excludeInRecipes?: boolean;
 }
+
+export interface UploadedImage {
+  image_url: string;
+  storage_key: string;
+  content_type: string;
+  size: number;
+}

@@ -15,6 +15,7 @@ import (
 	httpapi "github.com/cookhub/api/internal/adapter/http"
 	"github.com/cookhub/api/internal/adapter/memory"
 	"github.com/cookhub/api/internal/adapter/postgres"
+	storageadapter "github.com/cookhub/api/internal/adapter/storage"
 	ytadapter "github.com/cookhub/api/internal/adapter/youtube"
 	"github.com/cookhub/api/internal/config"
 	"github.com/cookhub/api/internal/port"
@@ -88,22 +89,33 @@ func run() error {
 		ytClient = ytadapter.NewClient(cfg.YouTubeAPIKey, nil)
 	}
 
+	// Local media storage for user-uploaded recipe cover photos.
+	mediaStorage, err := storageadapter.NewLocalMediaStorage(cfg.MediaLocalDir, cfg.MediaPublicPrefix)
+	if err != nil {
+		return fmt.Errorf("init local media storage: %w", err)
+	}
+	maxUploadBytes := int64(cfg.MediaMaxUploadMB) << 20
+	mediaSvc := service.NewMediaService(mediaStorage, maxUploadBytes, mediaStorage.PublicPrefix())
+
 	// Auth & domain services.
 	hasher := authadapter.NewBcryptHasher(0)
 	tokens := authadapter.NewJWTManager(cfg.JWTSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 
 	authSvc := service.NewAuthService(userRepo, hasher, tokens)
 	playlistSvc := service.NewPlaylistService(playlistRepo, videoRepo, ytClient)
-	recipeSvc := service.NewRecipeService(recipeRepo, videoRepo)
+	recipeSvc := service.NewRecipeService(recipeRepo, videoRepo).WithMediaService(mediaSvc)
 
 	router := httpapi.NewRouter(httpapi.RouterDeps{
-		Logger:          logger,
-		TokenManager:    tokens,
-		AuthService:     authSvc,
-		PlaylistService: playlistSvc,
-		RecipeService:   recipeSvc,
-		CORSOrigins:     cfg.CORSOrigins,
-		HealthCheck:     healthCheck,
+		Logger:            logger,
+		TokenManager:      tokens,
+		AuthService:       authSvc,
+		PlaylistService:   playlistSvc,
+		RecipeService:     recipeSvc,
+		MediaService:      mediaSvc,
+		MediaHandler:      mediaStorage.Handler(),
+		MediaPublicPrefix: mediaStorage.PublicPrefix(),
+		CORSOrigins:       cfg.CORSOrigins,
+		HealthCheck:       healthCheck,
 	})
 
 	srv := &http.Server{

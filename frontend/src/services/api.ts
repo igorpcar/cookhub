@@ -32,7 +32,11 @@ function shouldAttemptRefresh(path: string): boolean {
 
 function buildHeaders(options: RequestInit, accessToken: string | null): Headers {
   const headers = new Headers(options.headers);
-  if (!headers.has('Content-Type') && options.body !== undefined) {
+  if (
+    !headers.has('Content-Type') &&
+    options.body !== undefined &&
+    !(options.body instanceof FormData)
+  ) {
     headers.set('Content-Type', 'application/json');
   }
   if (accessToken && !headers.has('Authorization')) {

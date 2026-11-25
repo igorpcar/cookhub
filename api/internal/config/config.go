@@ -17,26 +17,32 @@ type Config struct {
 	JWTSecret      string
 	AccessTokenTTL time.Duration
 	RefreshTokenTTL time.Duration
-	YouTubeAPIKey  string
-	YouTubeUseMock bool
-	CORSOrigins    []string
-	LogLevel       string
+	YouTubeAPIKey     string
+	YouTubeUseMock    bool
+	MediaLocalDir     string
+	MediaPublicPrefix string
+	MediaMaxUploadMB  int
+	CORSOrigins       []string
+	LogLevel          string
 }
 
 // Load reads environment variables and applies safe development defaults.
 func Load() (Config, error) {
 	cfg := Config{
-		AppEnv:          getEnv("APP_ENV", "development"),
-		Port:            getEnvInt("PORT", 8080),
-		DatabaseURL:     getEnv("DATABASE_URL", "postgres://cookhub:cookhub@localhost:5432/cookhub?sslmode=disable"),
-		StorageDriver:   strings.ToLower(getEnv("STORAGE_DRIVER", "postgres")),
-		JWTSecret:       getEnv("JWT_SECRET", "dev-only-change-me-in-production-32bytes"),
-		AccessTokenTTL:  getEnvDuration("JWT_ACCESS_TTL", 15*time.Minute),
-		RefreshTokenTTL: getEnvDuration("JWT_REFRESH_TTL", 7*24*time.Hour),
-		YouTubeAPIKey:   strings.TrimSpace(os.Getenv("YOUTUBE_API_KEY")),
-		YouTubeUseMock:  getEnvBool("YOUTUBE_USE_MOCK", false),
-		CORSOrigins:     splitCSV(getEnv("CORS_ALLOWED_ORIGINS", "*")),
-		LogLevel:        strings.ToLower(getEnv("LOG_LEVEL", "info")),
+		AppEnv:            getEnv("APP_ENV", "development"),
+		Port:              getEnvInt("PORT", 8080),
+		DatabaseURL:       getEnv("DATABASE_URL", "postgres://cookhub:cookhub@localhost:5432/cookhub?sslmode=disable"),
+		StorageDriver:     strings.ToLower(getEnv("STORAGE_DRIVER", "postgres")),
+		JWTSecret:         getEnv("JWT_SECRET", "dev-only-change-me-in-production-32bytes"),
+		AccessTokenTTL:    getEnvDuration("JWT_ACCESS_TTL", 15*time.Minute),
+		RefreshTokenTTL:   getEnvDuration("JWT_REFRESH_TTL", 7*24*time.Hour),
+		YouTubeAPIKey:     strings.TrimSpace(os.Getenv("YOUTUBE_API_KEY")),
+		YouTubeUseMock:    getEnvBool("YOUTUBE_USE_MOCK", false),
+		MediaLocalDir:     getEnv("MEDIA_LOCAL_DIR", "./uploads"),
+		MediaPublicPrefix: getEnv("MEDIA_PUBLIC_PREFIX", "/uploads"),
+		MediaMaxUploadMB:  getEnvInt("MEDIA_MAX_UPLOAD_MB", 5),
+		CORSOrigins:       splitCSV(getEnv("CORS_ALLOWED_ORIGINS", "*")),
+		LogLevel:          strings.ToLower(getEnv("LOG_LEVEL", "info")),
 	}
 
 	if cfg.AppEnv == "production" {

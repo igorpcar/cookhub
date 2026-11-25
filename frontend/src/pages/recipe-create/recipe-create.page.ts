@@ -12,6 +12,8 @@ import type { IngredientInput, Video } from '../../types/recipe';
 
 const VIDEOS_PAGE_SIZE = 18;
 const SEARCH_DEBOUNCE_MS = 300;
+const MAX_COVER_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_COVER_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 function parseNonNegativeInt(raw: string): number {
   const trimmed = raw.trim();
@@ -263,6 +265,33 @@ function mountRecipeFormPage(
     <form id="recipe-create-form" class="card stack" novalidate ${isEditMode ? 'hidden' : ''}>
 
       <div class="field">
+        <span class="field__label">Foto de capa (opcional)</span>
+        <div class="cover-upload">
+          <div id="cover-upload-preview" class="cover-upload__preview">
+            <span class="cover-upload__placeholder">Sem foto de capa</span>
+          </div>
+          <div class="cover-upload__controls stack">
+            <div class="cover-upload__actions">
+              <input
+                id="recipe-image-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+              />
+              <button id="recipe-image-upload-btn" type="button" class="btn btn--primary">
+                Enviar foto
+              </button>
+              <button id="recipe-image-remove-btn" type="button" class="btn btn--danger" hidden>
+                Remover foto
+              </button>
+            </div>
+            <span class="text-muted">JPEG, PNG ou WebP até 5 MB. Se nenhuma foto for enviada, usa a miniatura do 1º vídeo selecionado.</span>
+            <span id="recipe-image-error" class="field__error cover-upload__error" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
         <label for="recipe-title" class="field__label">Título *</label>
         <input
           id="recipe-title"
@@ -337,30 +366,17 @@ function mountRecipeFormPage(
         </div>
       </div>
 
-      <div class="recipe-form__two-col">
-        <div class="field">
-          <label for="recipe-tags" class="field__label">Tags</label>
-          <input
-            id="recipe-tags"
-            name="tags"
-            type="text"
-            class="field__input"
-            placeholder="massa, jantar, rápida (separadas por vírgula)"
-          />
-        </div>
-
-        <div class="field">
-          <label for="recipe-image-url" class="field__label">URL da imagem de capa (opcional)</label>
-          <input
-            id="recipe-image-url"
-            name="image_url"
-            type="url"
-            class="field__input"
-            placeholder="https://..."
-          />
-          <span class="text-muted">Se vazio, usa a miniatura do 1º vídeo selecionado.</span>
-        </div>
+      <div class="field">
+        <label for="recipe-tags" class="field__label">Tags</label>
+        <input
+          id="recipe-tags"
+          name="tags"
+          type="text"
+          class="field__input"
+          placeholder="massa, jantar, rápida (separadas por vírgula)"
+        />
       </div>
+
 
       <div id="recipe-ingredients-group" class="recipe-ingredients stack stack--sm">
         <div class="recipe-form__ingredients-header">
@@ -540,7 +556,11 @@ function mountRecipeFormPage(
   const servingsError = main.querySelector<HTMLSpanElement>('#recipe-servings-error');
   const difficultySelect = main.querySelector<HTMLSelectElement>('#recipe-difficulty');
   const tagsInput = main.querySelector<HTMLInputElement>('#recipe-tags');
-  const imageUrlInput = main.querySelector<HTMLInputElement>('#recipe-image-url');
+  const coverPreviewEl = main.querySelector<HTMLDivElement>('#cover-upload-preview');
+  const imageFileInput = main.querySelector<HTMLInputElement>('#recipe-image-file');
+  const imageUploadBtn = main.querySelector<HTMLButtonElement>('#recipe-image-upload-btn');
+  const imageRemoveBtn = main.querySelector<HTMLButtonElement>('#recipe-image-remove-btn');
+  const imageError = main.querySelector<HTMLSpanElement>('#recipe-image-error');
   const addIngredientBtn = main.querySelector<HTMLButtonElement>('#add-ingredient-btn');
   const ingredientsListEl = main.querySelector<HTMLDivElement>('#ingredients-list');
   const ingredientsError = main.querySelector<HTMLSpanElement>('#recipe-ingredients-error');
@@ -589,7 +609,11 @@ function mountRecipeFormPage(
     !servingsError ||
     !difficultySelect ||
     !tagsInput ||
-    !imageUrlInput ||
+    !coverPreviewEl ||
+    !imageFileInput ||
+    !imageUploadBtn ||
+    !imageRemoveBtn ||
+    !imageError ||
     !addIngredientBtn ||
     !ingredientsListEl ||
     !ingredientsError ||
@@ -601,6 +625,8 @@ function mountRecipeFormPage(
   }
 
   let isUnmounted = false;
+  let isUploadingCover = false;
+  let coverImageUrl = '';
   let currentPage = 1;
   let videosRequestSeq = 0;
   let searchDebounceTimer: number | null = null;
@@ -633,7 +659,7 @@ function mountRecipeFormPage(
     servings: servingsInput.value.trim(),
     difficulty: difficultySelect.value,
     tags: parseTags(tagsInput.value).map((t) => t.toLowerCase()),
-    imageUrl: imageUrlInput.value.trim(),
+    imageUrl: coverImageUrl.trim(),
     instructions: instructionsInput.value.trim(),
     ingredients: getCurrentIngredientsSnapshot(),
     videoIds: Array.from(selectedVideos.keys()),
@@ -692,7 +718,7 @@ function mountRecipeFormPage(
     setFieldModified(servingsInput, servingsChanged);
     setFieldModified(difficultySelect, difficultyChanged);
     setFieldModified(tagsInput, tagsChanged);
-    setFieldModified(imageUrlInput, imageUrlChanged);
+    setFieldModified(coverPreviewEl, imageUrlChanged);
     setFieldModified(instructionsInput, instructionsChanged);
     videosFieldEl.classList.toggle('recipe-videos-field--modified', videosChanged);
     ingredientsGroupEl.classList.toggle('recipe-ingredients--modified', ingredientsChanged);
@@ -786,7 +812,43 @@ function mountRecipeFormPage(
     return null;
   };
 
+  const renderCoverPreview = (): void => {
+    const customUrl = coverImageUrl.trim();
+    const firstVideo = selectedVideos.values().next().value as Video | undefined;
+    const previewUrl = customUrl || firstVideo?.thumbnail_url || '';
+
+    imageRemoveBtn.hidden = !customUrl;
+    if (!isUploadingCover) {
+      imageUploadBtn.textContent = customUrl ? 'Trocar foto' : 'Enviar foto';
+    }
+
+    if (!previewUrl) {
+      const placeholder = document.createElement('span');
+      placeholder.className = 'cover-upload__placeholder';
+      placeholder.textContent = 'Sem foto de capa';
+      coverPreviewEl.replaceChildren(placeholder);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    const img = document.createElement('img');
+    img.className = 'cover-upload__img';
+    img.src = previewUrl;
+    img.alt = 'Pré-visualização da capa da receita';
+    fragment.appendChild(img);
+
+    if (!customUrl && firstVideo?.thumbnail_url) {
+      const badge = document.createElement('span');
+      badge.className = 'cover-upload__badge';
+      badge.textContent = 'Capa do 1º vídeo';
+      fragment.appendChild(badge);
+    }
+
+    coverPreviewEl.replaceChildren(fragment);
+  };
+
   const renderSelectedVideos = (): void => {
+    renderCoverPreview();
     const count = selectedVideos.size;
 
     modalSelectedCount.textContent =
@@ -851,7 +913,7 @@ function mountRecipeFormPage(
 
       const metaParts: string[] = [];
       if (video.channel_title) metaParts.push(video.channel_title);
-      if (order === 1 && !imageUrlInput.value.trim()) metaParts.push('Capa padrão');
+      if (order === 1 && !coverImageUrl.trim()) metaParts.push('Capa padrão');
 
       if (metaParts.length > 0) {
         const metaEl = document.createElement('span');
@@ -1054,6 +1116,7 @@ function mountRecipeFormPage(
     prepError.textContent = '';
     cookError.textContent = '';
     servingsError.textContent = '';
+    imageError.textContent = '';
     ingredientsError.textContent = '';
     setAlert(null);
   };
@@ -1146,11 +1209,63 @@ function mountRecipeFormPage(
     void loadVideos(currentPage + 1);
   };
 
-  const handleImageUrlInput = (): void => {
-    if (selectedVideos.size > 0) {
-      renderSelectedVideos();
-    }
+  const handleImageUploadClick = (): void => {
+    imageFileInput.click();
+  };
+
+  const handleImageRemoveClick = (): void => {
+    imageError.textContent = '';
+    coverImageUrl = '';
+    imageFileInput.value = '';
+    renderSelectedVideos();
     updateDirtyState();
+  };
+
+  const handleImageFileChange = async (): Promise<void> => {
+    const file = imageFileInput.files?.[0];
+    imageFileInput.value = '';
+    if (!file) return;
+
+    imageError.textContent = '';
+    if (!ALLOWED_COVER_IMAGE_TYPES.has(file.type)) {
+      imageError.textContent = 'Formato inválido. Use JPEG, PNG ou WebP.';
+      return;
+    }
+    if (file.size > MAX_COVER_IMAGE_BYTES) {
+      imageError.textContent = 'A imagem deve ter no máximo 5 MB.';
+      return;
+    }
+
+    isUploadingCover = true;
+    imageUploadBtn.disabled = true;
+    imageUploadBtn.textContent = 'Enviando...';
+    imageRemoveBtn.disabled = true;
+    submitBtn.disabled = true;
+
+    try {
+      const uploaded = await recipeService.uploadCoverImage(file);
+      if (isUnmounted) return;
+
+      coverImageUrl = uploaded.image_url;
+      renderSelectedVideos();
+      updateDirtyState();
+    } catch (err) {
+      if (isUnmounted || handleAuthError(err)) return;
+
+      if (err instanceof ApiError) {
+        imageError.textContent = err.fields?.file ?? err.message;
+      } else {
+        imageError.textContent = 'Não foi possível enviar a foto.';
+      }
+    } finally {
+      isUploadingCover = false;
+      if (!isUnmounted) {
+        imageUploadBtn.disabled = false;
+        imageRemoveBtn.disabled = false;
+        submitBtn.disabled = false;
+        renderCoverPreview();
+      }
+    }
   };
 
   const handleAddIngredientClick = (): void => {
@@ -1264,7 +1379,7 @@ function mountRecipeFormPage(
         servings,
         difficulty: difficultySelect.value,
         tags: parseTags(tagsInput.value),
-        image_url: imageUrlInput.value.trim(),
+        image_url: coverImageUrl.trim(),
         ingredients,
         video_ids: Array.from(selectedVideos.keys()),
       };
@@ -1315,7 +1430,7 @@ function mountRecipeFormPage(
       servingsInput.value = recipe.servings > 0 ? String(recipe.servings) : '';
       difficultySelect.value = recipe.difficulty ?? '';
       tagsInput.value = recipe.tags.join(', ');
-      imageUrlInput.value = recipe.image_url ?? '';
+      coverImageUrl = recipe.image_url ?? '';
       instructionsInput.value = recipe.instructions;
 
       ingredientRows.length = 0;
@@ -1386,7 +1501,9 @@ function mountRecipeFormPage(
   clearSelectedBtn.addEventListener('click', handleClearSelected);
   prevPageBtn.addEventListener('click', handlePrevPage);
   nextPageBtn.addEventListener('click', handleNextPage);
-  imageUrlInput.addEventListener('input', handleImageUrlInput);
+  imageUploadBtn.addEventListener('click', handleImageUploadClick);
+  imageRemoveBtn.addEventListener('click', handleImageRemoveClick);
+  imageFileInput.addEventListener('change', handleImageFileChange);
   addIngredientBtn.addEventListener('click', handleAddIngredientClick);
   recipeForm.addEventListener('submit', handleFormSubmit);
 
@@ -1436,7 +1553,9 @@ function mountRecipeFormPage(
     clearSelectedBtn.removeEventListener('click', handleClearSelected);
     prevPageBtn.removeEventListener('click', handlePrevPage);
     nextPageBtn.removeEventListener('click', handleNextPage);
-    imageUrlInput.removeEventListener('input', handleImageUrlInput);
+    imageUploadBtn.removeEventListener('click', handleImageUploadClick);
+    imageRemoveBtn.removeEventListener('click', handleImageRemoveClick);
+    imageFileInput.removeEventListener('change', handleImageFileChange);
     addIngredientBtn.removeEventListener('click', handleAddIngredientClick);
     recipeForm.removeEventListener('submit', handleFormSubmit);
   };

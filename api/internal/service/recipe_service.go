@@ -15,6 +15,7 @@ import (
 type RecipeService struct {
 	recipes port.RecipeRepository
 	videos  port.VideoRepository
+	media   *MediaService
 }
 
 func NewRecipeService(recipes port.RecipeRepository, videos port.VideoRepository) *RecipeService {
@@ -22,6 +23,12 @@ func NewRecipeService(recipes port.RecipeRepository, videos port.VideoRepository
 		recipes: recipes,
 		videos:  videos,
 	}
+}
+
+// WithMediaService configures optional media cleanup when cover photos are replaced or deleted.
+func (s *RecipeService) WithMediaService(media *MediaService) *RecipeService {
+	s.media = media
+	return s
 }
 
 type IngredientInput struct {
@@ -98,11 +105,30 @@ func (s *RecipeService) Update(ctx context.Context, userID, recipeID uuid.UUID, 
 	recipe.CreatedAt = existing.CreatedAt
 	recipe.UpdatedAt = time.Now().UTC()
 
-	return s.recipes.Update(ctx, recipe, videoIDs)
+	updated, err := s.recipes.Update(ctx, recipe, videoIDs)
+	if err != nil {
+		return nil, err
+	}
+	if s.media != nil && existing.ImageURL != "" && existing.ImageURL != updated.ImageURL {
+		_ = s.media.DeleteOwnedRecipeCover(ctx, userID, existing.ImageURL)
+	}
+	return updated, nil
 }
 
 func (s *RecipeService) Delete(ctx context.Context, userID, recipeID uuid.UUID) error {
-	return s.recipes.Delete(ctx, userID, recipeID)
+	var oldImageURL string
+	if s.media != nil {
+		if existing, err := s.recipes.GetByID(ctx, userID, recipeID); err == nil {
+			oldImageURL = existing.ImageURL
+		}
+	}
+	if err := s.recipes.Delete(ctx, userID, recipeID); err != nil {
+		return err
+	}
+	if s.media != nil && oldImageURL != "" {
+		_ = s.media.DeleteOwnedRecipeCover(ctx, userID, oldImageURL)
+	}
+	return nil
 }
 
 func (s *RecipeService) validateAndBuild(ctx context.Context, userID, recipeID uuid.UUID, in SaveRecipeInput) (*domain.Recipe, []uuid.UUID, error) {
