@@ -272,7 +272,14 @@ export const mountRecipeDetailPage: PageMount = (container, ctx) => {
   }
 
   let isUnmounted = false;
-  const videoPlayerModal = createVideoPlayerModal();
+  const videoPlayerModal = createVideoPlayerModal({
+    navigate: ctx.navigate,
+    onVideoLinked: (_video, updated) => {
+      if (updated.id === recipeId) {
+        void loadRecipe();
+      }
+    },
+  });
 
   const setAlert = (message: string | null): void => {
     if (!message) {
