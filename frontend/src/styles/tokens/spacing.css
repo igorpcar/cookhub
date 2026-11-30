@@ -10,37 +10,37 @@
     --space-4: 1rem;      /* 16px */
     --space-5: 1.5rem;    /* 24px */
     --space-6: 2rem;      /* 32px */
-    --space-7: 2.5rem;    /* 40px */
-    --space-8: 3.5rem;    /* 56px */
+    --space-7: 2.75rem;   /* 44px */
+    --space-8: 4rem;      /* 64px */
 
     /* Raios de borda */
-    --radius-xs: 4px;
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
+    --radius-xs: 6px;
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
     --radius-pill: 9999px;
 
     /* Containers e alinhamento de cabeçalho de página */
-    --container-sm: 420px;
-    --container-md: 760px;
-    --container-lg: 1040px;
+    --container-sm: 432px;
+    --container-md: 780px;
+    --container-lg: 1080px;
     --container-xl: 1560px;
     --container-gutter: var(--space-5);
     --page-padding-top: var(--space-6);
-    --page-padding-bottom: var(--space-7);
+    --page-padding-bottom: var(--space-8);
     --page-header-max-width: calc(var(--container-lg) - var(--container-gutter) * 2);
 
     /* Alturas de controle */
-    --control-height: 40px;
-    --control-height-sm: 32px;
+    --control-height: 42px;
+    --control-height-sm: 34px;
 
     /* Camadas de empilhamento */
     --z-sticky: 20;
     --z-modal: 50;
 
     /* Movimento */
-    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-    --duration-fast: 140ms;
-    --duration-base: 200ms;
+    --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --duration-fast: 150ms;
+    --duration-base: 240ms;
   }
 }

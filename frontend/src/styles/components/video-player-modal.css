@@ -15,8 +15,8 @@
 
   .video-player-modal::backdrop {
     background-color: var(--color-backdrop);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 
   .video-player-modal[open] {
@@ -177,7 +177,7 @@
   .video-player-modal__assign-btn--active {
     background-color: var(--color-accent-soft);
     border-color: var(--color-accent-border);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   .video-player-modal__footer {

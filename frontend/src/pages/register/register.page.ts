@@ -17,7 +17,10 @@ export const mountRegisterPage: PageMount = (container, ctx) => {
     <main class="page-center">
       <section class="card register-card stack" aria-labelledby="register-title">
         <header class="register-header">
-          <h1 id="register-title" class="register-header__title">Criar conta</h1>
+          <h1 id="register-title" class="register-header__title">
+            <img src="/logo.svg" alt="" class="register-header__logo" aria-hidden="true" />
+            <span>Criar conta</span>
+          </h1>
           <p class="text-muted">Preencha seus dados para começar no CookTube.</p>
         </header>
 

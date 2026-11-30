@@ -14,8 +14,9 @@
   }
 
   .playlists-header__title {
+    font-family: var(--font-display);
     font-size: var(--text-2xl);
-    font-weight: var(--weight-bold);
+    font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-tight);
   }
 
@@ -44,13 +45,15 @@
     flex-wrap: wrap;
     padding: var(--space-4);
     transition:
-      border-color var(--duration-fast) var(--ease-standard),
-      box-shadow var(--duration-fast) var(--ease-standard);
+      transform var(--duration-base) var(--ease-standard),
+      border-color var(--duration-base) var(--ease-standard),
+      box-shadow var(--duration-base) var(--ease-standard);
   }
 
   .playlist-item:hover {
+    transform: translateY(-2px);
     border-color: var(--color-border-strong);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-md);
   }
 
   .playlist-item__info {
@@ -62,7 +65,7 @@
   }
 
   .playlist-item__thumb {
-    width: 136px;
+    width: 140px;
     aspect-ratio: 16 / 9;
     object-fit: cover;
     border-radius: var(--radius-sm);
@@ -83,7 +86,7 @@
   }
 
   .playlist-item a.text-muted:hover {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     text-decoration: underline;
   }
 

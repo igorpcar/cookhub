@@ -30,7 +30,17 @@ export function createTopbar(options: TopbarOptions): TopbarInstance {
   const brand = document.createElement('a');
   brand.href = '/';
   brand.className = 'topbar__brand';
-  brand.textContent = 'CookTube';
+
+  const brandLogo = document.createElement('img');
+  brandLogo.src = '/logo.svg';
+  brandLogo.alt = '';
+  brandLogo.className = 'topbar__logo';
+  brandLogo.setAttribute('aria-hidden', 'true');
+
+  const brandText = document.createElement('span');
+  brandText.textContent = 'CookTube';
+
+  brand.append(brandLogo, brandText);
 
   const nav = document.createElement('nav');
   nav.className = 'topbar__nav';
