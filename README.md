@@ -2,6 +2,8 @@
 
 Application for organizing cooking recipes sourced from public YouTube playlists.
 
+<img width="1254" height="920" alt="image" src="https://github.com/user-attachments/assets/4542e709-a69d-4d56-abeb-4b3f173ccdd0" />
+
 ## Structure
 
 - `api/` — Go REST API with JWT authentication, YouTube playlist synchronization, PostgreSQL or in-memory storage, and local cover image uploads.
