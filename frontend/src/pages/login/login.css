@@ -31,7 +31,7 @@
     gap: var(--space-2);
     font-family: var(--font-display);
     font-size: var(--text-xl);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-tight);
   }
 

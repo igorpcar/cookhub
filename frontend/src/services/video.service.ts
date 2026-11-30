@@ -13,6 +13,7 @@ export const videoService = {
     }
     if (params.includeRemoved) query.set('include_removed', 'true');
     if (params.excludeInRecipes) query.set('exclude_in_recipes', 'true');
+    if (params.order) query.set('order', params.order);
 
     const qs = query.toString();
     const path = qs ? `/api/v1/videos?${qs}` : '/api/v1/videos';

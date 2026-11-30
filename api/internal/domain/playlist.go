@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -41,12 +42,29 @@ type Video struct {
 	UpdatedAt             time.Time  `json:"updated_at"`
 }
 
+// VideoOrder defines the sort direction for listing saved videos.
+type VideoOrder string
+
+const (
+	VideoOrderAsc  VideoOrder = "asc"
+	VideoOrderDesc VideoOrder = "desc"
+)
+
+// Normalize returns VideoOrderDesc for "desc" (case-insensitive) and VideoOrderAsc otherwise.
+func (o VideoOrder) Normalize() VideoOrder {
+	if strings.EqualFold(strings.TrimSpace(string(o)), string(VideoOrderDesc)) {
+		return VideoOrderDesc
+	}
+	return VideoOrderAsc
+}
+
 // VideoFilter defines optional filters when listing saved videos.
 type VideoFilter struct {
 	PlaylistID       *uuid.UUID
 	Query            string
 	IncludeRemoved   bool
 	ExcludeInRecipes bool
+	Order            VideoOrder
 	Page             PageRequest
 }
 

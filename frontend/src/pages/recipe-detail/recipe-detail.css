@@ -16,7 +16,7 @@
   .recipe-detail__title {
     font-family: var(--font-display);
     font-size: clamp(1.75rem, 3vw, 2.35rem);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-tight);
     line-height: var(--leading-tight);
   }
