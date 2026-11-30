@@ -118,4 +118,29 @@ func TestPlaylistSyncLifecycleAndPagination(t *testing.T) {
 	if allVideos.TotalItems != 4 {
 		t.Errorf("expected 4 total videos with include_removed=true, got %d", allVideos.TotalItems)
 	}
+
+	// Reverse order returns highest position first across paginated results.
+	descPage1, err := svc.ListVideos(ctx, userID, domain.VideoFilter{
+		PlaylistID: &initial.Playlist.ID,
+		Order:      domain.VideoOrderDesc,
+		Page:       domain.PageRequest{Page: 1, PageSize: 2},
+	})
+	if err != nil {
+		t.Fatalf("ListVideos desc page 1 failed: %v", err)
+	}
+	if len(descPage1.Items) != 2 || descPage1.Items[0].YouTubeVideoID != "v4" || descPage1.Items[1].YouTubeVideoID != "v3" {
+		t.Fatalf("expected desc page 1 to be [v4, v3], got %+v", descPage1.Items)
+	}
+
+	descPage2, err := svc.ListVideos(ctx, userID, domain.VideoFilter{
+		PlaylistID: &initial.Playlist.ID,
+		Order:      domain.VideoOrderDesc,
+		Page:       domain.PageRequest{Page: 2, PageSize: 2},
+	})
+	if err != nil {
+		t.Fatalf("ListVideos desc page 2 failed: %v", err)
+	}
+	if len(descPage2.Items) != 1 || descPage2.Items[0].YouTubeVideoID != "v1" {
+		t.Fatalf("expected desc page 2 to be [v1], got %+v", descPage2.Items)
+	}
 }

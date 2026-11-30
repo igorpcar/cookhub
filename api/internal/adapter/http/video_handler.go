@@ -4,11 +4,26 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/cooktube/api/internal/domain"
 	"github.com/cooktube/api/internal/service"
 	"github.com/google/uuid"
 )
+
+func parseVideoOrder(raw string) (domain.VideoOrder, error) {
+	trimmed := strings.ToLower(strings.TrimSpace(raw))
+	switch trimmed {
+	case "", string(domain.VideoOrderAsc):
+		return domain.VideoOrderAsc, nil
+	case string(domain.VideoOrderDesc):
+		return domain.VideoOrderDesc, nil
+	default:
+		return "", domain.NewValidationError(map[string]string{
+			"order": "must be 'asc' or 'desc'",
+		})
+	}
+}
 
 type VideoHandler struct {
 	playlists *service.PlaylistService
@@ -40,6 +55,12 @@ func (h *VideoHandler) List(w http.ResponseWriter, r *http.Request) {
 		playlistID = &parsed
 	}
 
+	order, err := parseVideoOrder(q.Get("order"))
+	if err != nil {
+		writeError(w, h.logger, err)
+		return
+	}
+
 	includeRemoved, _ := strconv.ParseBool(q.Get("include_removed"))
 	excludeInRecipes, _ := strconv.ParseBool(q.Get("exclude_in_recipes"))
 
@@ -48,6 +69,7 @@ func (h *VideoHandler) List(w http.ResponseWriter, r *http.Request) {
 		Query:            q.Get("q"),
 		IncludeRemoved:   includeRemoved,
 		ExcludeInRecipes: excludeInRecipes,
+		Order:            order,
 		Page:             parsePageQuery(r),
 	})
 	if err != nil {
@@ -72,6 +94,11 @@ func (h *VideoHandler) ListByPlaylist(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.URL.Query()
+	order, err := parseVideoOrder(q.Get("order"))
+	if err != nil {
+		writeError(w, h.logger, err)
+		return
+	}
 	includeRemoved, _ := strconv.ParseBool(q.Get("include_removed"))
 	excludeInRecipes, _ := strconv.ParseBool(q.Get("exclude_in_recipes"))
 
@@ -80,6 +107,7 @@ func (h *VideoHandler) ListByPlaylist(w http.ResponseWriter, r *http.Request) {
 		Query:            q.Get("q"),
 		IncludeRemoved:   includeRemoved,
 		ExcludeInRecipes: excludeInRecipes,
+		Order:            order,
 		Page:             parsePageQuery(r),
 	})
 	if err != nil {

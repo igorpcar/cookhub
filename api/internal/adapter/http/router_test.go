@@ -571,3 +571,62 @@ func TestUploadAndServeRecipeCoverImage(t *testing.T) {
 		t.Fatalf("expected 404 after recipe deletion removed cover image, got %d", afterDelRec.Code)
 	}
 }
+
+func TestListVideosReverseOrder(t *testing.T) {
+	app := newTestApp()
+
+	regRes := app.doJSON(t, http.MethodPost, "/api/v1/auth/register", "", map[string]string{
+		"name":     "Ordenação",
+		"email":    "order@cooktube.dev",
+		"password": "password123",
+	})
+	if regRes.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on register, got %d", regRes.Code)
+	}
+	token := decodeBody[service.AuthResponse](t, regRes).Tokens.AccessToken
+
+	addPLRes := app.doJSON(t, http.MethodPost, "/api/v1/playlists", token, map[string]any{
+		"url": "https://www.youtube.com/playlist?list=PLcooktubedemo01",
+	})
+	if addPLRes.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on add playlist, got %d: %s", addPLRes.Code, addPLRes.Body.String())
+	}
+	playlistID := decodeBody[domain.SyncResult](t, addPLRes).Playlist.ID
+
+	ascRes := app.doJSON(t, http.MethodGet, "/api/v1/videos?page=1&page_size=10", token, nil)
+	if ascRes.Code != http.StatusOK {
+		t.Fatalf("expected 200 on asc list, got %d", ascRes.Code)
+	}
+	ascPage := decodeBody[domain.PageResult[domain.Video]](t, ascRes)
+	if len(ascPage.Items) != 3 {
+		t.Fatalf("expected 3 videos, got %d", len(ascPage.Items))
+	}
+
+	descRes := app.doJSON(t, http.MethodGet, "/api/v1/videos?page=1&page_size=10&order=desc", token, nil)
+	if descRes.Code != http.StatusOK {
+		t.Fatalf("expected 200 on desc list, got %d: %s", descRes.Code, descRes.Body.String())
+	}
+	descPage := decodeBody[domain.PageResult[domain.Video]](t, descRes)
+	if len(descPage.Items) != 3 {
+		t.Fatalf("expected 3 videos on desc list, got %d", len(descPage.Items))
+	}
+	if descPage.Items[0].ID != ascPage.Items[2].ID ||
+		descPage.Items[1].ID != ascPage.Items[1].ID ||
+		descPage.Items[2].ID != ascPage.Items[0].ID {
+		t.Fatalf("expected exact reverse order, asc=%v desc=%v", ascPage.Items, descPage.Items)
+	}
+
+	plDescRes := app.doJSON(t, http.MethodGet, "/api/v1/playlists/"+playlistID.String()+"/videos?order=desc", token, nil)
+	if plDescRes.Code != http.StatusOK {
+		t.Fatalf("expected 200 on playlist desc list, got %d", plDescRes.Code)
+	}
+	plDescPage := decodeBody[domain.PageResult[domain.Video]](t, plDescRes)
+	if len(plDescPage.Items) != 3 || plDescPage.Items[0].ID != ascPage.Items[2].ID {
+		t.Fatalf("unexpected playlist desc items: %+v", plDescPage.Items)
+	}
+
+	invalidRes := app.doJSON(t, http.MethodGet, "/api/v1/videos?order=random", token, nil)
+	if invalidRes.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422 for invalid order, got %d: %s", invalidRes.Code, invalidRes.Body.String())
+	}
+}

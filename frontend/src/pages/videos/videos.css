@@ -22,7 +22,7 @@
   .videos-header__title {
     font-family: var(--font-display);
     font-size: var(--text-2xl);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-tight);
   }
 
@@ -57,6 +57,21 @@
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
+  }
+
+  .videos-filters__toggle--active {
+    background-color: var(--color-accent-soft);
+    border-color: var(--color-accent-border);
+    color: var(--color-accent-text);
+  }
+
+  .videos-filters__toggle--active::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent);
+    flex-shrink: 0;
   }
 
   .videos-grid {

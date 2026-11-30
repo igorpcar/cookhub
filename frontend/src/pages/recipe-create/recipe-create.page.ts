@@ -40,7 +40,6 @@ interface IngredientSnapshot {
   name: string;
   quantity: string;
   unit: string;
-  notes: string;
 }
 
 interface RecipeSnapshot {
@@ -62,9 +61,16 @@ interface IngredientRowRefs {
   nameInput: HTMLInputElement;
   quantityInput: HTMLInputElement;
   unitInput: HTMLInputElement;
-  notesInput: HTMLInputElement;
   removeBtn: HTMLButtonElement;
   initial?: IngredientSnapshot;
+}
+
+function isIngredientRowEmpty(refs: IngredientRowRefs): boolean {
+  return (
+    refs.nameInput.value.trim() === '' &&
+    refs.quantityInput.value.trim() === '' &&
+    refs.unitInput.value.trim() === ''
+  );
 }
 
 function createIngredientRow(
@@ -93,12 +99,6 @@ function createIngredientRow(
   unitInput.placeholder = 'Unidade';
   unitInput.setAttribute('aria-label', 'Unidade');
 
-  const notesInput = document.createElement('input');
-  notesInput.type = 'text';
-  notesInput.className = 'field__input ingredient-row__notes';
-  notesInput.placeholder = 'Observação (opcional)';
-  notesInput.setAttribute('aria-label', 'Observação do ingrediente');
-
   const removeBtn = document.createElement('button');
   removeBtn.type = 'button';
   removeBtn.className = 'btn btn--secondary btn--sm';
@@ -109,7 +109,6 @@ function createIngredientRow(
     nameInput.value = initial.name;
     quantityInput.value = initial.quantity;
     unitInput.value = initial.unit;
-    notesInput.value = initial.notes;
   }
 
   const refs: IngredientRowRefs = {
@@ -117,7 +116,6 @@ function createIngredientRow(
     nameInput,
     quantityInput,
     unitInput,
-    notesInput,
     removeBtn,
     initial,
   };
@@ -125,9 +123,8 @@ function createIngredientRow(
   nameInput.addEventListener('input', onChange);
   quantityInput.addEventListener('input', onChange);
   unitInput.addEventListener('input', onChange);
-  notesInput.addEventListener('input', onChange);
   removeBtn.addEventListener('click', () => onRemove(refs));
-  row.append(nameInput, quantityInput, unitInput, notesInput, removeBtn);
+  row.append(nameInput, quantityInput, unitInput, removeBtn);
 
   return refs;
 }
@@ -277,6 +274,24 @@ function mountRecipeFormPage(
 
     <form id="recipe-create-form" class="card stack" novalidate ${isEditMode ? 'hidden' : ''}>
 
+      <div id="recipe-videos-field" class="recipe-videos-field">
+        <div class="recipe-videos-field__header">
+          <div class="stack stack--sm">
+            <h2 class="recipe-create__section-title">Vídeos vinculados</h2>
+            <span id="form-videos-summary" class="text-muted">Nenhum vídeo selecionado (opcional).</span>
+          </div>
+          <div class="row">
+            <button id="selected-videos-clear" type="button" class="btn btn--secondary btn--sm" hidden>
+              Limpar seleção
+            </button>
+            <button id="open-videos-modal" type="button" class="btn btn--primary">
+              Selecionar vídeos
+            </button>
+          </div>
+        </div>
+        <div id="selected-videos-list" class="selected-videos__list" hidden></div>
+      </div>
+
       <div class="field">
         <span class="field__label">Foto de capa (opcional)</span>
         <div id="cover-upload-zone" class="cover-upload">
@@ -397,9 +412,6 @@ function mountRecipeFormPage(
       <div id="recipe-ingredients-group" class="recipe-ingredients stack stack--sm">
         <div class="recipe-form__ingredients-header">
           <label class="field__label recipe-form__ingredients-label">Ingredientes</label>
-          <button id="add-ingredient-btn" type="button" class="btn btn--secondary btn--sm">
-            + Adicionar ingrediente
-          </button>
         </div>
         <div id="ingredients-list" class="stack stack--sm"></div>
         <span id="recipe-ingredients-error" class="field__error" aria-live="polite"></span>
@@ -414,24 +426,6 @@ function mountRecipeFormPage(
           rows="6"
           placeholder="Passo a passo do preparo..."
         ></textarea>
-      </div>
-
-      <div id="recipe-videos-field" class="recipe-videos-field">
-        <div class="recipe-videos-field__header">
-          <div class="stack stack--sm">
-            <h2 class="recipe-create__section-title">Vídeos vinculados</h2>
-            <span id="form-videos-summary" class="text-muted">Nenhum vídeo selecionado (opcional).</span>
-          </div>
-          <div class="row">
-            <button id="selected-videos-clear" type="button" class="btn btn--secondary btn--sm" hidden>
-              Limpar seleção
-            </button>
-            <button id="open-videos-modal" type="button" class="btn btn--primary">
-              Selecionar vídeos
-            </button>
-          </div>
-        </div>
-        <div id="selected-videos-list" class="selected-videos__list" hidden></div>
       </div>
 
       <div class="recipe-form__footer">
@@ -494,6 +488,15 @@ function mountRecipeFormPage(
             Limpar
           </button>
           <button
+            id="video-picker-toggle-order"
+            type="button"
+            class="btn btn--secondary"
+            aria-pressed="false"
+            title="Exibir vídeos do último adicionado para o primeiro"
+          >
+            Ordem inversa
+          </button>
+          <button
             id="video-picker-toggle-associated"
             type="button"
             class="btn btn--secondary"
@@ -547,6 +550,7 @@ function mountRecipeFormPage(
   const playlistSelect = main.querySelector<HTMLSelectElement>('#video-picker-playlist');
   const clearFiltersBtn = main.querySelector<HTMLButtonElement>('#video-picker-clear-filters');
   const associatedHintEl = main.querySelector<HTMLSpanElement>('#video-picker-associated-hint');
+  const toggleOrderBtn = main.querySelector<HTMLButtonElement>('#video-picker-toggle-order');
   const toggleAssociatedBtn = main.querySelector<HTMLButtonElement>('#video-picker-toggle-associated');
   const pickerContentEl = main.querySelector<HTMLDivElement>('#video-picker-content');
   const pageInfoEl = main.querySelector<HTMLSpanElement>('#video-picker-page-info');
@@ -579,7 +583,6 @@ function mountRecipeFormPage(
   const imagePasteBtn = main.querySelector<HTMLButtonElement>('#recipe-image-paste-btn');
   const imageRemoveBtn = main.querySelector<HTMLButtonElement>('#recipe-image-remove-btn');
   const imageError = main.querySelector<HTMLSpanElement>('#recipe-image-error');
-  const addIngredientBtn = main.querySelector<HTMLButtonElement>('#add-ingredient-btn');
   const ingredientsListEl = main.querySelector<HTMLDivElement>('#ingredients-list');
   const ingredientsError = main.querySelector<HTMLSpanElement>('#recipe-ingredients-error');
   const instructionsInput = main.querySelector<HTMLTextAreaElement>('#recipe-instructions');
@@ -603,6 +606,7 @@ function mountRecipeFormPage(
     !playlistSelect ||
     !clearFiltersBtn ||
     !associatedHintEl ||
+    !toggleOrderBtn ||
     !toggleAssociatedBtn ||
     !pickerContentEl ||
     !pageInfoEl ||
@@ -634,7 +638,6 @@ function mountRecipeFormPage(
     !imagePasteBtn ||
     !imageRemoveBtn ||
     !imageError ||
-    !addIngredientBtn ||
     !ingredientsListEl ||
     !ingredientsError ||
     !instructionsInput ||
@@ -651,6 +654,7 @@ function mountRecipeFormPage(
   let videosRequestSeq = 0;
   let searchDebounceTimer: number | null = null;
   let hasLoadedModalData = false;
+  let reverseOrder = false;
   let showAssociatedVideos = false;
   let currentVideos: Video[] = [];
   let initialSnapshot: RecipeSnapshot | null = null;
@@ -672,9 +676,8 @@ function mountRecipeFormPage(
       const name = row.nameInput.value.trim();
       const quantity = row.quantityInput.value.trim();
       const unit = row.unitInput.value.trim();
-      const notes = row.notesInput.value.trim();
-      if (!name && !quantity && !unit && !notes) continue;
-      list.push({ name, quantity, unit, notes });
+      if (!name && !quantity && !unit) continue;
+      list.push({ name, quantity, unit });
     }
     return list;
   };
@@ -755,14 +758,12 @@ function mountRecipeFormPage(
       const name = row.nameInput.value.trim();
       const quantity = row.quantityInput.value.trim();
       const unit = row.unitInput.value.trim();
-      const notes = row.notesInput.value.trim();
-      const hasAnyValue = Boolean(name || quantity || unit || notes);
+      const hasAnyValue = Boolean(name || quantity || unit);
 
       const rowChanged = row.initial
         ? name !== row.initial.name ||
-        quantity !== row.initial.quantity ||
-        unit !== row.initial.unit ||
-        notes !== row.initial.notes
+          quantity !== row.initial.quantity ||
+          unit !== row.initial.unit
         : hasAnyValue;
 
       row.row.classList.toggle('ingredient-row--modified', rowChanged);
@@ -1083,6 +1084,7 @@ function mountRecipeFormPage(
         q,
         playlistId: playlistId || undefined,
         excludeInRecipes: !showAssociatedVideos,
+        order: reverseOrder ? 'desc' : 'asc',
       });
 
       if (isUnmounted || reqId !== videosRequestSeq) return;
@@ -1121,6 +1123,42 @@ function mountRecipeFormPage(
     }
   };
 
+  const syncIngredientRows = (): void => {
+    while (ingredientRows.length > 1) {
+      const last = ingredientRows[ingredientRows.length - 1];
+      const prev = ingredientRows[ingredientRows.length - 2];
+      if (!isIngredientRowEmpty(last) || !isIngredientRowEmpty(prev)) {
+        break;
+      }
+      if (document.activeElement && last.row.contains(document.activeElement)) {
+        break;
+      }
+      ingredientRows.pop();
+      last.row.remove();
+    }
+
+    if (
+      ingredientRows.length === 0 ||
+      !isIngredientRowEmpty(ingredientRows[ingredientRows.length - 1])
+    ) {
+      addIngredientRow(false);
+    }
+
+    const lastIdx = ingredientRows.length - 1;
+    for (let i = 0; i < ingredientRows.length; i++) {
+      const row = ingredientRows[i];
+      const isTrailingEmpty = i === lastIdx && isIngredientRowEmpty(row);
+      row.removeBtn.classList.toggle('ingredient-row__remove--hidden', isTrailingEmpty);
+      row.removeBtn.disabled = isTrailingEmpty;
+      row.removeBtn.tabIndex = isTrailingEmpty ? -1 : 0;
+    }
+  };
+
+  const handleIngredientInput = (): void => {
+    syncIngredientRows();
+    updateDirtyState();
+  };
+
   const addIngredientRow = (focus = false, initial?: IngredientSnapshot): void => {
     const refs = createIngredientRow(
       (target) => {
@@ -1129,12 +1167,10 @@ function mountRecipeFormPage(
           ingredientRows.splice(idx, 1);
         }
         target.row.remove();
-        if (ingredientRows.length === 0) {
-          addIngredientRow(false);
-        }
+        syncIngredientRows();
         updateDirtyState();
       },
-      updateDirtyState,
+      handleIngredientInput,
       initial,
     );
     ingredientRows.push(refs);
@@ -1209,6 +1245,13 @@ function mountRecipeFormPage(
       window.clearTimeout(searchDebounceTimer);
       searchDebounceTimer = null;
     }
+    void loadVideos(1);
+  };
+
+  const handleToggleOrder = (): void => {
+    reverseOrder = !reverseOrder;
+    toggleOrderBtn.setAttribute('aria-pressed', String(reverseOrder));
+    toggleOrderBtn.classList.toggle('video-modal__toggle--active', reverseOrder);
     void loadVideos(1);
   };
 
@@ -1384,10 +1427,6 @@ function mountRecipeFormPage(
     void uploadCoverFile(file);
   };
 
-  const handleAddIngredientClick = (): void => {
-    addIngredientRow(true);
-  };
-
   const handleBack = (): void => {
     guardedNavigate(editRecipeId ? `/recipes/${editRecipeId}` : '/');
   };
@@ -1457,9 +1496,8 @@ function mountRecipeFormPage(
       const name = row.nameInput.value.trim();
       const quantity = row.quantityInput.value.trim();
       const unit = row.unitInput.value.trim();
-      const notes = row.notesInput.value.trim();
 
-      const hasAnyField = Boolean(name || quantity || unit || notes);
+      const hasAnyField = Boolean(name || quantity || unit);
       if (!hasAnyField) continue;
 
       if (!name) {
@@ -1473,7 +1511,6 @@ function mountRecipeFormPage(
         name,
         quantity,
         unit,
-        notes: notes || undefined,
       });
     }
 
@@ -1551,19 +1588,15 @@ function mountRecipeFormPage(
 
       ingredientRows.length = 0;
       ingredientsListEl.replaceChildren();
-      if (recipe.ingredients.length === 0) {
-        addIngredientRow(false);
-      } else {
-        const sorted = [...recipe.ingredients].sort((a, b) => a.position - b.position);
-        for (const ing of sorted) {
-          addIngredientRow(false, {
-            name: ing.name,
-            quantity: ing.quantity,
-            unit: ing.unit,
-            notes: ing.notes ?? '',
-          });
-        }
+      const sorted = [...recipe.ingredients].sort((a, b) => a.position - b.position);
+      for (const ing of sorted) {
+        addIngredientRow(false, {
+          name: ing.name,
+          quantity: ing.quantity,
+          unit: ing.unit,
+        });
       }
+      syncIngredientRows();
 
       initialRecipeVideoIds.clear();
       selectedVideos.clear();
@@ -1613,6 +1646,7 @@ function mountRecipeFormPage(
   searchInput.addEventListener('input', handleSearchInput);
   playlistSelect.addEventListener('change', handlePlaylistChange);
   clearFiltersBtn.addEventListener('click', handleClearFilters);
+  toggleOrderBtn.addEventListener('click', handleToggleOrder);
   toggleAssociatedBtn.addEventListener('click', handleToggleAssociated);
   clearSelectedBtn.addEventListener('click', handleClearSelected);
   prevPageBtn.addEventListener('click', handlePrevPage);
@@ -1625,7 +1659,6 @@ function mountRecipeFormPage(
   coverUploadZone.addEventListener('dragleave', handleCoverDragLeave);
   coverUploadZone.addEventListener('drop', handleCoverDrop);
   window.addEventListener('paste', handleWindowPaste);
-  addIngredientBtn.addEventListener('click', handleAddIngredientClick);
   recipeForm.addEventListener('submit', handleFormSubmit);
 
   if (editRecipeId) {
@@ -1635,7 +1668,7 @@ function mountRecipeFormPage(
     if (queuedVideo) {
       selectedVideos.set(queuedVideo.id, queuedVideo);
     }
-    addIngredientRow(false);
+    syncIngredientRows();
     renderSelectedVideos();
     updateDirtyState();
   }
@@ -1676,6 +1709,7 @@ function mountRecipeFormPage(
     searchInput.removeEventListener('input', handleSearchInput);
     playlistSelect.removeEventListener('change', handlePlaylistChange);
     clearFiltersBtn.removeEventListener('click', handleClearFilters);
+    toggleOrderBtn.removeEventListener('click', handleToggleOrder);
     toggleAssociatedBtn.removeEventListener('click', handleToggleAssociated);
     clearSelectedBtn.removeEventListener('click', handleClearSelected);
     prevPageBtn.removeEventListener('click', handlePrevPage);
@@ -1688,7 +1722,6 @@ function mountRecipeFormPage(
     coverUploadZone.removeEventListener('dragleave', handleCoverDragLeave);
     coverUploadZone.removeEventListener('drop', handleCoverDrop);
     window.removeEventListener('paste', handleWindowPaste);
-    addIngredientBtn.removeEventListener('click', handleAddIngredientClick);
     recipeForm.removeEventListener('submit', handleFormSubmit);
   };
 }

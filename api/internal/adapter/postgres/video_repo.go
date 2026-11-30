@@ -51,6 +51,11 @@ func (r *VideoRepo) ListByUser(ctx context.Context, userID uuid.UUID, filter dom
 		return domain.PageResult[domain.Video]{}, err
 	}
 
+	orderSQL := "v.position ASC, v.created_at DESC, v.id ASC"
+	if filter.Order.Normalize() == domain.VideoOrderDesc {
+		orderSQL = "v.position DESC, v.created_at ASC, v.id DESC"
+	}
+
 	listSQL := fmt.Sprintf(`
 		SELECT v.id, v.playlist_id, v.user_id, v.youtube_video_id, v.title, v.description,
 		       v.channel_title, v.thumbnail_url, v.video_url, v.position, v.published_at,
@@ -59,8 +64,8 @@ func (r *VideoRepo) ListByUser(ctx context.Context, userID uuid.UUID, filter dom
 		       v.created_at, v.updated_at
 		FROM videos v
 		WHERE %s
-		ORDER BY v.position ASC, v.created_at DESC
-		LIMIT $%d OFFSET $%d`, whereSQL, argIdx, argIdx+1)
+		ORDER BY %s
+		LIMIT $%d OFFSET $%d`, whereSQL, orderSQL, argIdx, argIdx+1)
 	args = append(args, page.PageSize, page.Offset())
 
 	rows, err := r.pool.Query(ctx, listSQL, args...)

@@ -72,6 +72,8 @@ export interface SaveRecipePayload {
   video_ids: string[];
 }
 
+export type VideoOrder = 'asc' | 'desc';
+
 export interface ListVideosParams {
   page?: number;
   pageSize?: number;
@@ -79,6 +81,7 @@ export interface ListVideosParams {
   playlistId?: string;
   includeRemoved?: boolean;
   excludeInRecipes?: boolean;
+  order?: VideoOrder;
 }
 
 export interface UploadedImage {

@@ -233,11 +233,24 @@ func (r *VideoRepo) ListByUser(_ context.Context, userID uuid.UUID, filter domai
 		matched = append(matched, v)
 	}
 
+	desc := filter.Order.Normalize() == domain.VideoOrderDesc
 	sort.Slice(matched, func(i, j int) bool {
 		if matched[i].Position != matched[j].Position {
+			if desc {
+				return matched[i].Position > matched[j].Position
+			}
 			return matched[i].Position < matched[j].Position
 		}
-		return matched[i].CreatedAt.After(matched[j].CreatedAt)
+		if !matched[i].CreatedAt.Equal(matched[j].CreatedAt) {
+			if desc {
+				return matched[i].CreatedAt.Before(matched[j].CreatedAt)
+			}
+			return matched[i].CreatedAt.After(matched[j].CreatedAt)
+		}
+		if desc {
+			return matched[i].ID.String() > matched[j].ID.String()
+		}
+		return matched[i].ID.String() < matched[j].ID.String()
 	})
 
 	total := int64(len(matched))

@@ -294,6 +294,12 @@ paths:
         - name: include_removed
           in: query
           schema: { type: boolean, default: false }
+        - name: exclude_in_recipes
+          in: query
+          schema: { type: boolean, default: false }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc], default: asc }
       responses:
         '200':
           description: Paginated list of videos
@@ -318,6 +324,12 @@ paths:
         - name: include_removed
           in: query
           schema: { type: boolean, default: false }
+        - name: exclude_in_recipes
+          in: query
+          schema: { type: boolean, default: false }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc], default: asc }
       responses:
         '200':
           description: Paginated list of videos

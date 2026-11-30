@@ -138,6 +138,15 @@ export const mountVideosPage: PageMount = (container, ctx) => {
         <input id="videos-include-removed" type="checkbox" />
         Incluir removidos
       </label>
+      <button
+        id="videos-toggle-order"
+        type="button"
+        class="btn btn--secondary"
+        aria-pressed="false"
+        title="Exibir vídeos do último adicionado para o primeiro"
+      >
+        Ordem inversa
+      </button>
       <button type="submit" class="btn btn--primary">Buscar</button>
       <button id="videos-clear-filters" type="button" class="btn btn--secondary" hidden>
         Limpar
@@ -164,6 +173,7 @@ export const mountVideosPage: PageMount = (container, ctx) => {
   const searchInput = main.querySelector<HTMLInputElement>('#videos-search');
   const playlistSelect = main.querySelector<HTMLSelectElement>('#videos-playlist');
   const includeRemovedInput = main.querySelector<HTMLInputElement>('#videos-include-removed');
+  const toggleOrderBtn = main.querySelector<HTMLButtonElement>('#videos-toggle-order');
   const clearFiltersBtn = main.querySelector<HTMLButtonElement>('#videos-clear-filters');
   const alertBox = main.querySelector<HTMLDivElement>('#videos-alert');
   const contentEl = main.querySelector<HTMLElement>('#videos-content');
@@ -178,6 +188,7 @@ export const mountVideosPage: PageMount = (container, ctx) => {
     !searchInput ||
     !playlistSelect ||
     !includeRemovedInput ||
+    !toggleOrderBtn ||
     !clearFiltersBtn ||
     !alertBox ||
     !contentEl ||
@@ -194,6 +205,7 @@ export const mountVideosPage: PageMount = (container, ctx) => {
   let currentPage = 1;
   let requestSeq = 0;
   let searchDebounceTimer: number | null = null;
+  let reverseOrder = false;
   let currentVideos: Video[] = [];
   const playlistsById = new Map<string, Playlist>();
   const videoPlayerModal = createVideoPlayerModal({
@@ -316,6 +328,7 @@ export const mountVideosPage: PageMount = (container, ctx) => {
         q,
         playlistId: playlistId || undefined,
         includeRemoved,
+        order: reverseOrder ? 'desc' : 'asc',
       });
 
       if (isUnmounted || seq !== requestSeq) return;
@@ -375,6 +388,13 @@ export const mountVideosPage: PageMount = (container, ctx) => {
     void loadVideos(1);
   };
 
+  const handleToggleOrder = (): void => {
+    reverseOrder = !reverseOrder;
+    toggleOrderBtn.setAttribute('aria-pressed', String(reverseOrder));
+    toggleOrderBtn.classList.toggle('videos-filters__toggle--active', reverseOrder);
+    void loadVideos(1);
+  };
+
   const handleClearFilters = (): void => {
     searchInput.value = '';
     playlistSelect.value = '';
@@ -400,6 +420,7 @@ export const mountVideosPage: PageMount = (container, ctx) => {
   searchInput.addEventListener('input', handleSearchInput);
   playlistSelect.addEventListener('change', handleFilterChange);
   includeRemovedInput.addEventListener('change', handleFilterChange);
+  toggleOrderBtn.addEventListener('click', handleToggleOrder);
   clearFiltersBtn.addEventListener('click', handleClearFilters);
   prevPageBtn.addEventListener('click', handlePrevPage);
   nextPageBtn.addEventListener('click', handleNextPage);
@@ -419,6 +440,7 @@ export const mountVideosPage: PageMount = (container, ctx) => {
     searchInput.removeEventListener('input', handleSearchInput);
     playlistSelect.removeEventListener('change', handleFilterChange);
     includeRemovedInput.removeEventListener('change', handleFilterChange);
+    toggleOrderBtn.removeEventListener('click', handleToggleOrder);
     clearFiltersBtn.removeEventListener('click', handleClearFilters);
     prevPageBtn.removeEventListener('click', handlePrevPage);
     nextPageBtn.removeEventListener('click', handleNextPage);
