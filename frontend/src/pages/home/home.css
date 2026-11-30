@@ -14,9 +14,19 @@
   }
 
   .home-header__title {
+    font-family: var(--font-display);
     font-size: var(--text-2xl);
-    font-weight: var(--weight-bold);
+    font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-tight);
+  }
+
+  #home-new-recipe {
+    background-color: var(--color-accent);
+    box-shadow: var(--shadow-accent);
+  }
+
+  #home-new-recipe:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
   }
 
   .home-filters {
@@ -37,13 +47,14 @@
 
   .recipes-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
     gap: var(--space-5);
   }
 
   .recipe-card {
     padding: var(--space-4);
     cursor: pointer;
+    overflow: hidden;
     transition:
       transform var(--duration-base) var(--ease-standard),
       border-color var(--duration-base) var(--ease-standard),
@@ -51,7 +62,7 @@
   }
 
   .recipe-card:hover {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
     border-color: var(--color-border-strong);
     box-shadow: var(--shadow-md);
   }
@@ -62,12 +73,18 @@
     object-fit: cover;
     border-radius: var(--radius-sm);
     background-color: var(--color-surface-subtle);
+    transition: transform var(--duration-base) var(--ease-standard);
+  }
+
+  .recipe-card:hover .recipe-card__image {
+    transform: scale(1.015);
   }
 
   .recipe-card__title {
     font-size: var(--text-lg);
     font-weight: var(--weight-semibold);
     line-height: var(--leading-snug);
+    padding-top: var(--space-1);
   }
 
   .recipe-card__title-link {
@@ -76,7 +93,7 @@
   }
 
   .recipe-card:hover .recipe-card__title-link {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   .recipe-card__tags {
@@ -97,7 +114,7 @@
   .recipe-card__tag-btn:hover {
     border-color: var(--color-accent-border);
     background-color: var(--color-accent-soft);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   .home-pagination {

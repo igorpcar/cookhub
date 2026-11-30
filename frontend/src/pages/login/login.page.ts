@@ -17,7 +17,10 @@ export const mountLoginPage: PageMount = (container, ctx) => {
     <main class="page-center">
       <section class="card login-card stack" aria-labelledby="login-title">
         <header class="login-header">
-          <h1 id="login-title" class="login-header__title">CookTube</h1>
+          <h1 id="login-title" class="login-header__title">
+            <img src="/logo.svg" alt="" class="login-header__logo" aria-hidden="true" />
+            <span>CookTube</span>
+          </h1>
           <p class="text-muted">Entre na sua conta para continuar.</p>
         </header>
 
